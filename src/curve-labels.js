@@ -1,8 +1,7 @@
 // All positions and distances are in canvas CSS pixels, including on Retina displays.
 export function createCurveLabels(canvas) {
   let lines = [], reserved = [], selected, left, width, height;
-  let hover = null, pending = null, labelFraction = 0.5;
-  const anchors = [0.5, 0.475, 0.525, 0.45, 0.55, 0.425, 0.575, 0.4, 0.6];
+  let hover = null, pending = null;
 
   function frame(name, bounds) {
     if (selected !== name) hover = null;
@@ -45,43 +44,40 @@ export function createCurveLabels(canvas) {
     ctx.globalAlpha = 1;
     ctx.font = '600 11px system-ui, sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    function label(line, candidates) {
+    function label(line, fraction) {
       const w=Math.ceil(ctx.measureText(line.label).width)+12, h=19;
+      const lineY=line.yAt(fraction);
+      // Leave the first editing handle clear at every zoom level.
+      const preferredX=line===active ? left+12 : left+width*fraction-w/2;
+      const x=Math.max(left+3,Math.min(left+width-w-3,preferredX));
       let best;
       for (const offset of [-h-6,6,-2*h-12,h+12]) {
-        for (const fraction of candidates) {
-          const anchor=left+fraction*width, lineY=line.yAt(fraction), y=lineY+offset;
-          const x=Math.max(left+3,Math.min(left+width-w-3,anchor-w/2));
-          if (y<3 || y+h>height-3 || reserved.some(r=>x<r.x+r.width+3 && x+w+3>r.x && y<r.y+r.height+3 && y+h+3>r.y)) continue;
-          const overPoint=active.points.some(p=>{
-            const px=left+p.x*width, py=active.yAt(p.x);
-            return px>=x-9 && px<=x+w+9 && py>=y-9 && py<=y+h+9;
-          });
-          const overLine=lines.some(other=>{
-            const mid=other.yAt(fraction);
-            const start=other.yAt((x-left)/width), end=other.yAt((x+w-left)/width);
-            return (other!==line && Math.abs(mid-lineY)<5) || (Math.min(start,mid,end)<=y+h+2 && Math.max(start,mid,end)>=y-2);
-          });
-          const cost=Number(overPoint)*2+Number(overLine);
-          if (!best || cost<best.cost) best={x,y,fraction,cost};
-          if (!cost) break;
-        }
-        if (best?.cost===0) break;
+        const y=lineY+offset;
+        if (y<3 || y+h>height-3 || reserved.some(r=>x<r.x+r.width+3 && x+w+3>r.x && y<r.y+r.height+3 && y+h+3>r.y)) continue;
+        const overPoint=active.points.some(p=>{
+          const px=left+p.x*width, py=active.yAt(p.x);
+          return px>=x-9 && px<=x+w+9 && py>=y-9 && py<=y+h+9;
+        });
+        const overLine=lines.some(other=>{
+          const start=other.yAt((x-left)/width), mid=other.yAt((x+w/2-left)/width), end=other.yAt((x+w-left)/width);
+          return Math.min(start,mid,end)<=y+h+2 && Math.max(start,mid,end)>=y-2;
+        });
+        const cost=Number(overPoint)*2+Number(overLine);
+        if (!best || cost<best.cost) best={x,y,cost};
+        if (!cost) break;
       }
       if (!best) {
         if (line!==active) return;
-        const fraction=candidates[0];
-        best={x:left+width*fraction-w/2,y:Math.max(3,Math.min(height-h-3,line.yAt(fraction)-h-6)),fraction};
+        best={x,y:Math.max(3,Math.min(height-h-3,lineY-h-6))};
       }
-      if (line===active) labelFraction=best.fraction;
       ctx.beginPath();ctx.roundRect(best.x,best.y,w,h,4);
       ctx.fillStyle='#20242b';ctx.fill();ctx.strokeStyle=line.color;ctx.lineWidth=1;ctx.stroke();
       ctx.fillStyle=line.color;ctx.fillText(line.label,best.x+w/2,best.y+h/2);
       reserved.push({x:best.x,y:best.y,width:w,height:h});
     }
-    label(active, dragging || pending ? [labelFraction] : anchors);
+    label(active, 0);
     const other=hover && lines.find(line=>line.name===hover.name);
-    if (other && other!==active && !dragging && !pending) label(other,[(hover.x-left)/width]);
+    if (other && other!==active && !dragging && !pending) label(other,(hover.x-left)/width);
     ctx.restore();
   }
   function updateHover(event) {
