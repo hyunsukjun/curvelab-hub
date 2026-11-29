@@ -23,7 +23,6 @@ main>.status-line{flex:0 0 auto;max-height:6em;overflow:auto;min-width:0}
 
 /* Hub navigation follows the title/actions row; source/editor order is retained. */
 #workspace-content>header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;align-items:center;margin-bottom:10px}
-#workspace-content>header>div:first-child{display:contents}
 #workspace-content>header h1{grid-column:1;grid-row:1;-webkit-user-select:none;user-select:none}
 #workspace-content>header .actions{grid-column:2;grid-row:1;width:auto;flex-wrap:nowrap;justify-content:flex-end}
 #workspace-content>#labs{margin-bottom:12px}
@@ -94,7 +93,12 @@ main>.status-line{padding-inline:calc(var(--hub-rail-safe) + var(--hub-scrollbar
 }
 @media(pointer:fine){body[data-hub-density="compact"] main>footer{padding-top:3px;margin-top:3px}}
 
-#import-error{margin:0 0 8px;padding:6px 10px;background:#452e32;color:#ffd9da;overflow-wrap:anywhere}
+#workspace-content>header>.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand h1{flex:none}
+#import-error{min-width:0;overflow-x:auto;scrollbar-width:none;white-space:nowrap;color:#ffd8d9;font-size:12px;line-height:1.5}
+#import-error::-webkit-scrollbar{display:none}
+.warning-item+.warning-item{margin-inline-start:1.4em}
+.warning-item>span{display:inline-grid;place-items:center;width:15px;height:14px;margin-inline-end:5px;padding-top:3px;vertical-align:-1px;clip-path:polygon(50% 0,100% 100%,0 100%);background:#ff797d;color:#1a1d22;font:bold 10px/1 system-ui}
 
 /* Saved stages share the same stem at their actual point of origin. */
 .history-band{display:flex;align-items:flex-start;flex-wrap:wrap;gap:4px 10px;margin:2px 0 8px;min-width:0}

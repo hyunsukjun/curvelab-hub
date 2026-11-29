@@ -1,3 +1,4 @@
+import {createCurveLabels} from "../../../src/curve-labels.js";
 import {curveStrokeWidth} from "../../../src/curve-stroke.js";
 import {eraseModifier, firstPointModifier, eraseAtPoint, verticalTargets} from "../../../src/curve-point-gesture.js";
 import {createSourceLoadGate, fetchDefaultSource} from "./default-source.js?v=20261029-bach1";
@@ -32,6 +33,7 @@ const downloadButton = document.getElementById("downloadButton");
 const clearCurveButton = document.getElementById("clearCurveButton");
 const resetButton = document.getElementById("resetButton");
 const canvas = document.getElementById("waveCanvas");
+const curveTags = createCurveLabels(canvas);
 const ctx = canvas.getContext("2d");
 const shiftMode = document.getElementById("shiftMode");
 const blurMode = document.getElementById("blurMode");
@@ -294,7 +296,7 @@ async function playAudio() {
     playButton.textContent = "Pause";
   } catch (error) {
     console.error(error);
-    fileStatus.textContent = error.message;
+    fileStatus.textContent = fileStatus.dataset.warning = error.message;
   }
 }
 
@@ -447,7 +449,9 @@ function drawParameterScale() {
   ctx.restore();
 }
 
-function drawCurve(curve, color, fillPoints) {
+function drawCurve(name, fillPoints) {
+  const curve = curves[name], color = curveColors[name];
+  curveTags.add(name, curveLabels[name], color, curve, t => (1-valueAt(curve,t))*canvasCssHeight);
   const { left, width: w, height: h } = getPlotBounds();
   ctx.save();
   ctx.globalAlpha = 1;
@@ -484,7 +488,10 @@ function drawCurve(curve, color, fillPoints) {
 
 function drawCurves() {
   if (!activeCurve) return;
-  drawCurve(curves[activeCurve], curveColors[activeCurve], true);
+  for (const name of chainOrder) {
+    if (name !== activeCurve && enabled[name]) drawCurve(name, false);
+  }
+  drawCurve(activeCurve, true);
 }
 
 function roundedRectPath(x, y, width, height, radius) {
@@ -528,6 +535,7 @@ function drawPointTooltip(curveName, point) {
   let boxY = py - 36;
   if (boxY < 8) boxY = py + 14;
 
+  curveTags.reserve({x:boxX, y:boxY, width:boxWidth, height:boxHeight});
   roundedRectPath(boxX, boxY, boxWidth, boxHeight, 5);
   ctx.fillStyle = "rgba(7, 17, 28, 0.96)";
   ctx.fill();
@@ -542,6 +550,7 @@ function drawPointTooltip(curveName, point) {
 }
 
 function draw() {
+  curveTags.frame(activeCurve, getPlotBounds());
   const scale = window.devicePixelRatio || 1;
   const canvasWidth = canvasCssWidth;
   const { left, width: w, height: h } = getPlotBounds();
@@ -576,6 +585,7 @@ function draw() {
 
   const tooltip = getTooltipPoint();
   if (tooltip) drawPointTooltip(tooltip.curveName, tooltip.point);
+  curveTags.paint(ctx, curvePointerId != null);
 
   timeStatus.textContent = buffer
     ? `${formatClock(playheadSeconds)} / ${formatClock(getPlaybackDuration())}`
@@ -638,13 +648,13 @@ async function setupAudio() {
     node.connect(outputMeter.input);
     outputMeter.connect(audioContext.destination);
     startMeterAnimation();
-    node.onprocessorerror = () => { stopAudio(); fileStatus.textContent = "Audio engine error. Reload to retry."; };
+    node.onprocessorerror = () => { stopAudio(); fileStatus.textContent = fileStatus.dataset.warning = "Audio engine error. Reload to retry."; };
     node.port.onmessage = (event) => {
       if (!isCurrentPlaybackMessage(event.data)) return;
       if (event.data.type === "invalid-output") {
         stopAudio();
         previousPeakErrorLabel = fileStatus.textContent;
-        fileStatus.textContent = OUTPUT_PEAK_ERROR;
+        fileStatus.textContent = fileStatus.dataset.warning = OUTPUT_PEAK_ERROR;
       } else if (event.data.type === "position") {
         if (isScrubbing) return;
         playheadSeconds = event.data.seconds;
@@ -715,7 +725,7 @@ async function loadAudioFile(file, { request = null } = {}) {
     if (!sourceRequest.current()) return;
     console.error(error);
     const message = /^(AIFF:|Audio input:)/.test(error.message || "") ? error.message : "Could not load audio. Try mono/stereo WAV, MP3, or M4A.";
-    fileStatus.textContent = `${message}${buffer ? ` Previous audio remains available: ${sourceFileLabel}` : ""}`;
+    fileStatus.textContent = fileStatus.dataset.warning = `${message}${buffer ? ` Previous audio remains available: ${sourceFileLabel}` : ""}`;
     setExportStatus(buffer ? previousDownloadStatus : "not ready");
     draw();
   } finally {
@@ -882,6 +892,7 @@ clearCurveButton.addEventListener("click", () => {
 });
 
 function setActiveCurve(name) {
+  curveTags.cancel();
   if (verticalDrag) finishCurveDrag(true);
   dragging = false;
   activeCurve = name;
@@ -1123,6 +1134,7 @@ function cancelCurvePointer(event) {
 }
 
 function setTool(tool) {
+  curveTags.cancel();
   if (verticalDrag) finishCurveDrag(true);
   dragging = false;
   selectedTool = tool;
@@ -1148,6 +1160,11 @@ penTool.addEventListener("click", () => setTool("pen"));
 eraserTool.addEventListener("click", () => setTool("eraser"));
 
 canvas.addEventListener("pointerdown", (event) => {
+  if (curvePointerId != null || curveTags.choose(event, selectedTool, setActiveCurve)) return;
+  beginCurveDrag(event);
+});
+
+function beginCurveDrag(event) {
   if (!activeCurve || event.button !== 0 || curvePointerId != null || event.detail > 1 || !resetDialog.hidden) return;
   const p = pointerToPoint(event);
   const curve = curves[activeCurve];
@@ -1182,9 +1199,11 @@ canvas.addEventListener("pointerdown", (event) => {
   canvas.setPointerCapture(event.pointerId);
   sendCurves();
   draw();
-});
+}
 
 canvas.addEventListener("pointermove", (event) => {
+  if (curveTags.move(event, beginCurveDrag)) return;
+  if (curvePointerId == null && curveTags.updateHover(event)) draw();
   if (curvePointerId != null && event.pointerId !== curvePointerId) return;
   if (verticalDrag) { moveCurveGroup(event); return; }
   if (!activeCurve) return;
@@ -1205,6 +1224,7 @@ canvas.addEventListener("pointermove", (event) => {
 });
 
 canvas.addEventListener("pointerup", (event) => {
+  if (curveTags.end(event)) { draw(); return; }
   if (curvePointerId == null || event.pointerId !== curvePointerId) return;
   finishCurveDrag();
   if (selectedPoint != null) hoverPoint = { curveName: activeCurve, pointIndex: selectedPoint };
@@ -1214,6 +1234,7 @@ canvas.addEventListener("pointerup", (event) => {
 });
 
 canvas.addEventListener("pointerleave", () => {
+  curveTags.updateHover(null);
   if (dragging) return;
   hoverPoint = null;
   updateToolCursor();
@@ -1311,7 +1332,7 @@ async function loadDefaultSource() {
     if (request.current()) await loadAudioFile(file, { request });
   } catch (error) {
     if (!request.current()) return;
-    fileStatus.textContent = "Default sample unavailable. Open an audio file to begin.";
+    fileStatus.textContent = fileStatus.dataset.warning = "Default sample unavailable. Open an audio file to begin.";
     setExportStatus("not ready");
     setTransportBusy(false);
   }

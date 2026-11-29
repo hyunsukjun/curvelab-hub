@@ -1,3 +1,4 @@
+import {editorWarnings, watchEditorWarnings, showWarnings} from './hub-warnings.js';
 import {connectHubHelp} from './help-ui.js?v=hub-bank-first-point1';
 import {createControlHelp} from './control-help.js?v=hub-bank-first-point1';
 import {tooltipLanguage} from './tooltip-language.js?v=hub-bank-first-point1';
@@ -233,7 +234,7 @@ async function getFrame(lab){
  rec.promise=new Promise((resolve,reject)=>{
   let settled=false;
   const fail=error=>{if(settled)return;settled=true;clearInterval(timer);clearTimeout(timeout);if(records.get(lab)===rec)records.delete(lab);frame.remove();reject(error);};
-  const finish=()=>{if(settled)return;try{const bridge=frame.contentWindow?.hubBridge;if(!bridge)return;const defaults=bridge.defaults();if(lab==='audio')rec.neutralSignature=signature({curves:defaults.curves,settings:defaults.extra.settings});frame.contentDocument.body.dataset.hubLab=lab;controlHelp.connectLab(frame,lab,labTooltipCopy[lab]);watchPlayingEdits(lab,rec);rec.defaults=defaults;settled=true;clearInterval(timer);clearTimeout(timeout);resolve(rec);}catch(error){fail(new Error(title(lab)+' editor could not initialize: '+(error.message||String(error))));}};
+  const finish=()=>{if(settled)return;try{const bridge=frame.contentWindow?.hubBridge;if(!bridge)return;const defaults=bridge.defaults();if(lab==='audio')rec.neutralSignature=signature({curves:defaults.curves,settings:defaults.extra.settings});frame.contentDocument.body.dataset.hubLab=lab;controlHelp.connectLab(frame,lab,labTooltipCopy[lab]);watchPlayingEdits(lab,rec);watchEditorWarnings(frame.contentDocument,()=>{if(lab===active)refreshWarnings();});rec.defaults=defaults;settled=true;clearInterval(timer);clearTimeout(timeout);resolve(rec);}catch(error){fail(new Error(title(lab)+' editor could not initialize: '+(error.message||String(error))));}};
   const timer=setInterval(finish,80),timeout=setTimeout(()=>fail(new Error(title(lab)+' editor did not load. Retry or select another Lab.')),45000);frame.onload=finish;
  });records.set(lab,rec);$('frames').append(frame);
  frame.src=`labs/${lab}/index.html?hub=1&shell=hub-bank-first-point1`;return rec.promise;
@@ -321,8 +322,13 @@ function render(v){
   const spec=currentSpec();
   if(session.clearResolvedLimitError(active,spec,matchingOutput(spec)))v={...v,error:session.error,status:session.status};
  }
- if(v.activeJob&&!lastBusy)void stopPlayback();lastBusy=v.activeJob;const restored=v.restoreCount!==lastRestoreCount;if(restored){lastRestoreCount=v.restoreCount;entrySignature=null;outputGainStage=null;}if(restored||v.current?.inputId!==lastId)onCurrent(v);sourceUI.render(v);$('input-name').textContent=packet?.name||v.current?.label||'Loading audio…';$('input-name').title=$('input-name').textContent;$('metadata').textContent=v.current?`${v.current.channels}ch · 48 kHz`:'';$('length').textContent=v.current?fmt(v.current.frames/48000):'';paintStatus(v.status,v.activeJob);$('import-error').hidden=!v.error;$('import-error').textContent=v.error;$('cancel').hidden=!v.activeJob;$('progress').hidden=!v.activeJob;$('progress').value=v.progress;$('frame-block').hidden=!v.activeJob;$('frame-block').textContent=v.status;renderSavedHistory($('history'),v,{names,colors,disabled:assetLoading||v.activeJob,select:id=>selectSavedStage(id).catch(showError),remove:id=>{if(ready&&!sourceUI.busy&&!assetLoading&&!currentBridge()?.busy?.())session.deleteSelectedStage(id)},undoRemove:undoStageDeletion,redoRemove:redoStageDeletion});renderControls();draw();}
+ if(v.activeJob&&!lastBusy)void stopPlayback();lastBusy=v.activeJob;const restored=v.restoreCount!==lastRestoreCount;if(restored){lastRestoreCount=v.restoreCount;entrySignature=null;outputGainStage=null;}if(restored||v.current?.inputId!==lastId)onCurrent(v);sourceUI.render(v);$('input-name').textContent=packet?.name||v.current?.label||'Loading audio…';$('input-name').title=$('input-name').textContent;$('metadata').textContent=v.current?`${v.current.channels}ch · 48 kHz`:'';$('length').textContent=v.current?fmt(v.current.frames/48000):'';paintStatus(v.status,v.activeJob);$('cancel').hidden=!v.activeJob;$('progress').hidden=!v.activeJob;$('progress').value=v.progress;$('frame-block').hidden=!v.activeJob;$('frame-block').textContent=v.status;renderSavedHistory($('history'),v,{names,colors,disabled:assetLoading||v.activeJob,select:id=>selectSavedStage(id).catch(showError),remove:id=>{if(ready&&!sourceUI.busy&&!assetLoading&&!currentBridge()?.busy?.())session.deleteSelectedStage(id)},undoRemove:undoStageDeletion,redoRemove:redoStageDeletion});renderControls();draw();}
 function eligibility(){const v=session.view();if(sourceUI.busy)return 'Applying source edit…';if(assetLoading)return 'Loading separate IR…';if(ready&&records.get(active)?.frame.contentWindow.hubBridge?.busy?.())return 'Preparing analysis or IR…';if(!ready)return editorFailure?.message||'Loading editor…';if(!v.current?.frames)return 'Open audio to begin';if(v.current.frames<4)return 'At least four source frames are required.';if(v.current.channels!==2)return 'Stereo input required.';const spec=records.get(active).frame.contentWindow.hubBridge.spec();if(!configuredOutputChannels(active,spec))return 'Choose Stereo 2ch, Quad 4ch or Octo 8ch.';if(active==='granular'&&!['mix','0','1'].includes($('grain-channel').value))return 'Choose Mono mix, Left or Right.';if(active==='oscillator'&&spec.settings.soundMode==='resynthesis'&&!spec.settings.analysisResult)return 'Analyzing current input…';return '';}
+let blockedWarning = '';
+function refreshWarnings(){
+ const doc=ready ? records.get(active)?.frame.contentDocument : null;
+ showWarnings($('import-error'), [session.error, editorFailure?.message, blockedWarning, ...editorWarnings(doc)]);
+}
 function renderControls(){
  const v=session.view(),preparing=sourceUI.busy||assetLoading||Boolean(ready&&currentBridge()?.busy?.());
  const gainOwner=session.reopened||session.current;
@@ -337,6 +343,8 @@ function renderControls(){
  $('file').disabled=preparing||v.activeJob;$('open-ir').disabled=preparing||v.activeJob;$('grain-channel').disabled=preparing||v.activeJob;
  for(const b of $('labs').children){b.setAttribute('aria-pressed',b.dataset.lab===active);b.disabled=v.activeJob||preparing;}
  let blocked='';try{blocked=eligibility();}catch(e){blocked=e.message;}
+ blockedWarning = blocked && !blocked.endsWith('…') && blocked !== 'Open audio to begin' ? blocked : '';
+ refreshWarnings();
  outputGain.disabled=v.activeJob||!!blocked&&!player.playing;
  controlBlocked=!!blocked;const state=transport.state(),pending=!!transport.pending;
  $('play').disabled=!pending&&!state.playing&&(v.activeJob||!!blocked||state.busy||state.disabled);
@@ -350,7 +358,7 @@ function renderControls(){
  const continueButton=$('continue-output');
  continueButton.hidden=!v.current||(!session.reopened&&!dirty&&!sourceInputChanged());
  continueButton.disabled=v.activeJob||switching||!!blocked;
- $('lab-status').textContent=blocked||(session.reopened?`Editing ${v.current.label}`:active==='oscillator'?(mode==='resynthesis'?'File Resynthesis':'Oscillator + File IR'):active==='space'&&wavChannels()===2?'Stereo output':'');
+ $('lab-status').textContent=(blocked && !blockedWarning ? blocked : '')||(session.reopened?`Editing ${v.current.label}`:active==='oscillator'?(mode==='resynthesis'?'File Resynthesis':'Oscillator + File IR'):active==='space'&&wavChannels()===2?'Stereo output':'');
 }
 async function prepareTarget(lab,candidate,valid,signal,retainedSpec=null){
  const rec=await getFrame(lab);if(!valid())return;
@@ -754,7 +762,7 @@ tooltipLanguage.subscribe(() => {
 });
 connectHubHelp($('hub-info'),$('hub-info-button'), code => void tooltipLanguage.select(code));
 
-function paintStatus(message,busy=false){const text=message==='Input ready'?'':message;$('status').textContent=text;$('status').closest('.status-line').hidden=!text&&!busy;}
+function paintStatus(message,busy=false){const text=message==='Input ready'||(session.error && message?.includes(session.error))?'':message;$('status').textContent=text;$('status').closest('.status-line').hidden=!text&&!busy;}
 
 function undoStageDeletion(){
  if(!ready||sourceUI.busy||assetLoading||currentBridge()?.busy?.()||session.job||!session.deletedStages.length)return;

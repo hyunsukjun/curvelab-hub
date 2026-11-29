@@ -56,7 +56,7 @@ export function connectSourceEditor(session,repaint,getView=()=>({start:0,end:se
    if(e.altKey||activeTool()==='eraser'){if(hit!==null){selected=hit;const next=eraseVolumePoint(state,hit);if(next!==state)void applyVolume(next,v.current.inputId,Promise.resolve().then(beforeVolume));}refresh();return;}
    const p=volumePointer(e,rect(),getView()),draft=hit===null?putVolumePoint(state,v.current.frames,p.frame,p.gain):state;
    selected=hit===null?volumePoints(draft,v.current.frames).findIndex(p=>p.frame===Math.min(v.current.frames-1,Math.round(frame(e)))):hit;
-   if(selected<0){session.status='Volume point limit reached (512). Remove a point before adding another.';session.emit();return;}
+   if(selected<0){session.error=session.status='Volume point limit reached (512). Remove a point before adding another.';session.emit();return;}
    const pause=Promise.resolve().then(beforeVolume);pause.catch(()=>{});
    gesture={kind:'volume',previous:state,draft,index:selected,x:e.clientX,y:e.clientY,target:e.currentTarget,id:e.pointerId,node:v.current.inputId,pause};
    e.currentTarget.setPointerCapture(e.pointerId);refresh();return;

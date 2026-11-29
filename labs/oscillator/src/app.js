@@ -1,3 +1,4 @@
+import {createCurveLabels} from "../../../src/curve-labels.js";
 import {curveStrokeWidth} from "../../../src/curve-stroke.js";
 import {eraseModifier, firstPointModifier, eraseAtPoint, verticalTargets} from "../../../src/curve-point-gesture.js";
 import {createSourceLoadGate, fetchDefaultSource} from "./default-source.js?v=20261029-bach1";
@@ -93,6 +94,7 @@ const sourceOverview = createSourceOverview(document.getElementById("sourceOverv
 const frequencyCanvas = document.getElementById("frequencyCanvas");
 const frequencyCtx = frequencyCanvas.getContext("2d");
 const canvas = document.getElementById("curveCanvas");
+const curveTags = createCurveLabels(canvas);
 const ctx = canvas.getContext("2d");
 const penTool = document.getElementById("penTool");
 const eraserTool = document.getElementById("eraserTool");
@@ -822,6 +824,7 @@ function addPoint(point) {
 }
 
 function setActiveCurve(name) {
+  curveTags.cancel();
   if (verticalDrag) finishCurveDrag(true);
   activeCurve = name;
   selectedPoint = null;
@@ -922,6 +925,7 @@ function drawFrequency() {
 }
 
 function drawCurves() {
+  curveTags.frame(activeCurve, {left:curveAxisWidth, width:curvePlotWidth(), height:canvasCssHeight});
   prepareContext(ctx, canvasCssWidth, canvasCssHeight);
   ctx.fillStyle = "#191c20";
   ctx.fillRect(0, 0, canvasCssWidth, canvasCssHeight);
@@ -929,6 +933,7 @@ function drawCurves() {
   Object.keys(curves).filter((name) => !Object.values(modulationCurves).includes(name) || name === modulationCurves[currentModulation()])
     .forEach((name) => drawCurve(name, name === activeCurve));
   drawPlayhead();
+  curveTags.paint(ctx, curvePointerId != null);
 }
 
 function drawGrid() {
@@ -1013,6 +1018,7 @@ function formatDeviationAxis(amount) {
 }
 
 function drawCurve(name, isActive) {
+  curveTags.add(name, curveLabels[name], curveColors[name], curves[name], t => curveToCanvasY(valueAt(curves[name],t)));
   const curve = curves[name];
   ctx.strokeStyle = curveColors[name];
   ctx.lineWidth = curveStrokeWidth(isActive);
@@ -1069,6 +1075,7 @@ function drawPointTooltip(name) {
   ctx.fillStyle = "rgba(7, 17, 28, 0.96)";
   ctx.strokeStyle = curveColors[name];
   ctx.lineWidth = 1;
+  curveTags.reserve({x:boxX, y:boxY, width, height});
   roundRect(ctx, boxX, boxY, width, height, 6);
   ctx.fill();
   ctx.stroke();
@@ -1274,7 +1281,7 @@ async function runResynthesisAnalysis({ preservePlayback = false } = {}) {
     worker.terminate();
     analysisWorker = null;
     if (data.error) {
-      analysisStatus.textContent = `Analysis failed: ${data.error}`;
+      analysisStatus.textContent = analysisStatus.dataset.warning = `Analysis failed: ${data.error}`;
       return;
     }
     analysisResult = data.result;
@@ -1289,7 +1296,7 @@ async function runResynthesisAnalysis({ preservePlayback = false } = {}) {
     if (generation !== analysisGeneration) return;
     worker.terminate();
     analysisWorker = null;
-    analysisStatus.textContent = `Analysis failed: ${error.message}`;
+    analysisStatus.textContent = analysisStatus.dataset.warning = `Analysis failed: ${error.message}`;
   };
   const samples = analysisSamples.slice();
   worker.postMessage({ samples, sampleRate: TARGET_SAMPLE_RATE, partials: Number(partialCountSelect.value), source: analysisSource }, [samples.buffer]);
@@ -1333,7 +1340,7 @@ impulseInput.addEventListener("change", async () => {
   if (!file) return;
   if (file.size > MAX_IR_FILE_BYTES) {
     impulseStatus.textContent = "File too large (16 MiB max)";
-    analysisStatus.textContent = "File too large (16 MiB max)";
+    analysisStatus.textContent = analysisStatus.dataset.warning = "File too large (16 MiB max)";
     impulseInput.value = "";
     return;
   }
@@ -1392,7 +1399,7 @@ impulseInput.addEventListener("change", async () => {
     impulseStatus.textContent = impulseBuffer48k
       ? `${message} Previous audio remains available.`
       : message;
-    analysisStatus.textContent = `${message}${analysisSamples ? ` Previous audio remains available: ${analysisSource?.name || resynthesisSource.textContent}` : ""}`;
+    analysisStatus.textContent = analysisStatus.dataset.warning = `${message}${analysisSamples ? ` Previous audio remains available: ${analysisSource?.name || resynthesisSource.textContent}` : ""}`;
   } finally {
     if (sourceRequest.current()) {
       openAudioButton.disabled = false;
@@ -1508,6 +1515,7 @@ function cancelCurvePointer(event) {
 }
 
 function setTool(tool) {
+  curveTags.cancel();
   if (verticalDrag) finishCurveDrag(true);
   selectedTool = tool;
   penTool.classList.toggle("active", tool === "pen");
@@ -1534,6 +1542,11 @@ waveformButtons.forEach((button) => {
 });
 
 canvas.addEventListener("pointerdown", (event) => {
+  if (curvePointerId != null || curveTags.choose(event, selectedTool, setActiveCurve)) return;
+  beginCurveDrag(event);
+});
+
+function beginCurveDrag(event) {
   if (event.button !== 0 || curvePointerId != null) return;
   const point = canvasPoint(event);
   const found = findPoint(point);
@@ -1563,9 +1576,11 @@ canvas.addEventListener("pointerdown", (event) => {
   if (found >= 0) updatePoint(found, point);
   else addPoint(point);
   dragging = true;
-});
+}
 
 canvas.addEventListener("pointermove", (event) => {
+  if (curveTags.move(event, beginCurveDrag)) return;
+  if (curvePointerId == null && curveTags.updateHover(event)) draw();
   if (curvePointerId != null && event.pointerId !== curvePointerId) return;
   if (verticalDrag) { moveCurveGroup(event); return; }
   const point = canvasPoint(event);
@@ -1576,6 +1591,7 @@ canvas.addEventListener("pointermove", (event) => {
 });
 
 canvas.addEventListener("pointerup", (event) => {
+  if (curveTags.end(event)) { draw(); return; }
   if (curvePointerId == null || event.pointerId !== curvePointerId) return;
   finishCurveDrag();
   updateEraseCursor(event);
@@ -1583,6 +1599,7 @@ canvas.addEventListener("pointerup", (event) => {
 });
 
 canvas.addEventListener("pointerleave", () => {
+  curveTags.updateHover(null);
   hoverPoint = null;
   if (!dragging) draw();
 });
@@ -1721,7 +1738,7 @@ async function loadDefaultResynthesisSource() {
     sendSettings();
   } catch (error) {
     if (!request.current()) return;
-    analysisStatus.textContent = "Default sample unavailable. Open an audio file to begin.";
+    analysisStatus.textContent = analysisStatus.dataset.warning = "Default sample unavailable. Open an audio file to begin.";
   } finally {
     if (defaultResynthesisRequest === request) defaultResynthesisRequest = null;
   }

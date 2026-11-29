@@ -88,3 +88,6 @@ body[data-hub-lab="timbre"] .editor>.canvasFrame{flex:0 0 auto!important;height:
 
 /* Shared Hub toolbar/help replaces duplicate visible controls only. Keep native DOM/listeners intact. */
 .toolToggle,#shortcutHelp{display:none!important}
+
+/* The hub header owns these editor warnings. */
+#durationNotice,#renderNotice.clipping,#analysisStatus[data-warning-active]{display:none!important}
