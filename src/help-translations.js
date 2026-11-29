@@ -24,6 +24,7 @@ export const helpTranslations = {
     ],
     lab: [
       ["Pencil / Eraser", "使用同一工具栏选择当前 Lab 的曲线控制点工具。该操作不会删除音频片段。"],
+      ["未选中的曲线", "使用铅笔工具时，单击未选中的曲线只会选中它，不会添加控制点。按住鼠标直接拖动即可立即编辑。"],
       ["第一个点", "上下拖动可移动整条曲线。按住 Mac 的 Command 或 Windows/Linux 的 Ctrl 可只移动第一个点。"],
       ["Shift + 拖动", "垂直移动选中的控制点及其后续各点，保持 X 坐标不变。"],
       ["Option + 单击", "在 Mac 上删除一个曲线控制点。Windows 上使用 Ctrl + 单击。端点受到保护。"],
@@ -68,6 +69,7 @@ export const helpTranslations = {
     ],
     lab: [
       ["Pencil / Eraser", "Cette même barre d’outils permet de choisir l’outil de points du Lab actif. Les zones audio restent intactes."],
+      ["Courbe non sélectionnée", "Avec le crayon, cliquez sur une courbe non sélectionnée pour la sélectionner sans ajouter de point. Pour la modifier immédiatement, faites glisser la souris sans relâcher le bouton."],
       ["Premier point", "Faites-le glisser verticalement pour déplacer toute la courbe. Maintenez Command sur Mac ou Ctrl sous Windows/Linux pour déplacer uniquement ce point."],
       ["Maj + glissement", "Déplace verticalement le point choisi et les points suivants. Leur position sur l’axe X reste fixe."],
       ["Option + clic", "Supprime un point de courbe sur Mac. Sous Windows, utilisez Ctrl + clic. Les points d’extrémité sont protégés."],
@@ -112,6 +114,7 @@ export const helpTranslations = {
     ],
     lab: [
       ["Pencil / Eraser", "Über dieselbe Werkzeugleiste wählen Sie das Punktwerkzeug des aktiven Labs. Audiobereiche bleiben erhalten."],
+      ["Nicht ausgewählte Kurve", "Klicken Sie mit dem Stiftwerkzeug auf eine nicht ausgewählte Kurve, um sie auszuwählen, ohne einen Punkt hinzuzufügen. Ziehen Sie bei gedrückter Maustaste, um die Kurve sofort zu bearbeiten."],
       ["Erster Punkt", "Vertikales Ziehen verschiebt die gesamte Kurve. Mit gedrückter Befehlstaste auf dem Mac oder Strg unter Windows/Linux verschieben Sie nur den ersten Punkt."],
       ["Umschalt + Ziehen", "Verschiebt den gewählten Punkt und die nachfolgenden Punkte vertikal. Ihre Position auf der X-Achse bleibt fest."],
       ["Wahltaste + Klick", "Löscht auf dem Mac einen Kurvenpunkt. Unter Windows verwenden Sie Strg + Klick. Endpunkte sind geschützt."],
@@ -156,6 +159,7 @@ export const helpTranslations = {
     ],
     lab: [
       ["Pencil / Eraser", "La stessa barra degli strumenti seleziona lo strumento per i punti del Lab attivo. Le regioni audio restano intatte."],
+      ["Curva non selezionata", "Con la matita, fai clic su una curva non selezionata per selezionarla senza aggiungere punti. Per modificarla subito, trascina senza rilasciare il pulsante del mouse."],
       ["Primo punto", "Trascina in verticale per spostare tutta la curva. Tieni premuto Comando su Mac o Ctrl su Windows/Linux per spostare solo il primo punto."],
       ["Maiusc + trascinamento", "Sposta verticalmente il punto scelto e quelli successivi. La loro posizione sull’asse X resta fissa."],
       ["Opzione + clic", "Elimina un punto della curva su Mac. Su Windows usa Ctrl + clic. I punti alle estremità sono protetti."],
@@ -200,6 +204,7 @@ export const helpTranslations = {
     ],
     lab: [
       ["Pencil / Eraser", "同じツールバーで、現在の Lab のカーブポイント用ツールを選択します。この操作で音声範囲が削除されることはありません。"],
+      ["未選択のカーブ", "鉛筆ツールで未選択のカーブをクリックすると、点を追加せずに選択だけできます。マウスボタンを押したままドラッグすると、すぐに編集できます。"],
       ["最初の点", "上下にドラッグするとカーブ全体が移動します。Mac では Command、Windows/Linux では Ctrl を押しながらドラッグすると、最初の点だけが移動します。"],
       ["Shift + ドラッグ", "クリックしたポイントとそれ以降のポイントを上下に移動します。X 座標は固定されます。"],
       ["Option + クリック", "Mac ではカーブポイントを削除します。Windows では Ctrl を押しながらクリックします。端点は削除されません。"],
@@ -244,6 +249,7 @@ export const helpTranslations = {
     ],
     lab: [
       ["Pencil / Eraser", "같은 도구 모음에서 현재 Lab의 커브 점 편집 도구를 선택합니다. 이 도구로 음원 구간은 삭제되지 않습니다."],
+      ["비활성선", "연필 도구로 비활성선을 클릭하면 점을 추가하지 않고 선택만 합니다. 마우스 버튼을 누른 채 드래그하면 바로 편집할 수 있습니다."],
       ["첫 점", "위아래로 끌면 커브 전체가 움직입니다. Mac에서는 ⌘, Windows/Linux에서는 Ctrl을 누르고 끌면 첫 점만 움직입니다."],
       ["Shift + 드래그", "클릭한 점과 그 뒤의 점들을 위아래로 함께 움직입니다. X 좌표는 고정됩니다."],
       ["Option + 클릭", "Mac에서 커브 점을 삭제합니다. Windows에서는 Ctrl을 누른 채 클릭합니다. 양 끝점은 유지됩니다."],
@@ -288,6 +294,7 @@ export const helpTranslations = {
     ],
     lab: [
       ["Pencil / Eraser", "A mesma barra de ferramentas seleciona a ferramenta de pontos do Lab ativo. Nenhum trecho de áudio é apagado."],
+      ["Curva não selecionada", "Com o lápis, clique numa curva não selecionada para a selecionar sem adicionar um ponto. Para a editar de imediato, arraste sem soltar o botão do mouse."],
       ["Primeiro ponto", "Arraste na vertical para mover toda a curva. Mantenha Command no Mac ou Ctrl no Windows/Linux pressionado para mover apenas o primeiro ponto."],
       ["Shift + arrastar", "Move na vertical o ponto selecionado e os pontos seguintes, mantendo a posição no eixo X."],
       ["Option + clique", "Exclui um ponto da curva no Mac. No Windows, use Ctrl + clique. Os pontos das extremidades permanecem protegidos."],
@@ -332,6 +339,7 @@ export const helpTranslations = {
     ],
     lab: [
       ["Pencil / Eraser", "La misma barra de herramientas selecciona la herramienta de puntos del Lab activo. No se borra ningún tramo de audio."],
+      ["Curva no seleccionada", "Con el lápiz, haz clic en una curva no seleccionada para seleccionarla sin añadir un punto. Para editarla de inmediato, arrastra sin soltar el botón del ratón."],
       ["Primer punto", "Arrastra en vertical para mover toda la curva. Mantén pulsada Comando en Mac o Ctrl en Windows/Linux para mover solo el primer punto."],
       ["Shift + arrastrar", "Mueve en vertical el punto seleccionado y los siguientes, manteniendo su posición en el eje X."],
       ["Option + clic", "Elimina un punto de la curva en Mac. En Windows, usa Ctrl + clic. Los puntos de los extremos siguen protegidos."],
