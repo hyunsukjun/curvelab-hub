@@ -1,3 +1,4 @@
+import {curveStrokeWidth} from "../../../src/curve-stroke.js";
 import {eraseModifier, firstPointModifier, eraseAtPoint, verticalTargets} from "../../../src/curve-point-gesture.js";
 import {createSourceLoadGate, fetchDefaultSource} from "./default-source.js?v=20261029-bach1";
 import {beginVerticalGroup, moveVerticalGroup, restoreVerticalGroup, verticalGroupSuffix, drawVerticalGroupRing} from "./curve-group-edit.js?v=20261027-shift1";
@@ -446,12 +447,12 @@ function drawParameterScale() {
   ctx.restore();
 }
 
-function drawCurve(curve, color, width, fillPoints) {
+function drawCurve(curve, color, fillPoints) {
   const { left, width: w, height: h } = getPlotBounds();
   ctx.save();
   ctx.globalAlpha = 1;
   ctx.strokeStyle = color;
-  ctx.lineWidth = width;
+  ctx.lineWidth = curveStrokeWidth(fillPoints);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   ctx.beginPath();
@@ -483,7 +484,7 @@ function drawCurve(curve, color, width, fillPoints) {
 
 function drawCurves() {
   if (!activeCurve) return;
-  drawCurve(curves[activeCurve], curveColors[activeCurve], 4.8, true);
+  drawCurve(curves[activeCurve], curveColors[activeCurve], true);
 }
 
 function roundedRectPath(x, y, width, height, radius) {

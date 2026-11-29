@@ -1,3 +1,4 @@
+import {curveStrokeWidth} from "../../../src/curve-stroke.js";
 import {eraseModifier, firstPointModifier, eraseAtPoint, verticalTargets} from "../../../src/curve-point-gesture.js";
 import {HARMONIC_BANK_PROFILE, DEFAULT_BANK_Q, bankQToNorm} from "../../../src/timbre-bandpass-bank.js";
 import {shouldPaint} from "../../../src/visual-activity.js";
@@ -1159,16 +1160,15 @@ function drawPointLabel(name, point, color) {
   ctx.restore();
 }
 
-function drawCurve(name, curve, color, width, fillPoints) {
+function drawCurve(name, curve, color, fillPoints) {
   const w = canvasCssWidth;
   const h = canvasCssHeight;
   const plotW = Math.max(1, w - axisWidth);
   ctx.save();
   const effectName = effectForCurve(name);
-  const isSelectedCurve = fillPoints;
   ctx.globalAlpha = effects[effectName].enabled ? 1 : 0.32;
   ctx.strokeStyle = color;
-  ctx.lineWidth = isSelectedCurve ? 4.8 : 2.1;
+  ctx.lineWidth = curveStrokeWidth(fillPoints);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   ctx.beginPath();
@@ -1383,30 +1383,30 @@ function drawCurves() {
   if (!effects[effectForCurve(activeCurve)].enabled) return;
   if (effectForCurve(activeCurve) === "bandpass") {
     if (activeCurve === "bandpassWidth") {
-      drawCurve("bandpassCenter", curves.bandpassCenter, curveColors.bandpassCenter, 2.1, false);
-      drawCurve("bandpassWidth", curves.bandpassWidth, curveColors.bandpassWidth, 4.8, true);
+      drawCurve("bandpassCenter", curves.bandpassCenter, curveColors.bandpassCenter, false);
+      drawCurve("bandpassWidth", curves.bandpassWidth, curveColors.bandpassWidth, true);
     } else {
-      drawCurve("bandpassWidth", curves.bandpassWidth, curveColors.bandpassWidth, 2.1, false);
-      drawCurve("bandpassCenter", curves.bandpassCenter, curveColors.bandpassCenter, 4.8, true);
+      drawCurve("bandpassWidth", curves.bandpassWidth, curveColors.bandpassWidth, false);
+      drawCurve("bandpassCenter", curves.bandpassCenter, curveColors.bandpassCenter, true);
     }
     return;
   }
   if (effectForCurve(activeCurve) === "comb") {
     for (const name of curveNamesForEffect("comb")) {
-      if (name !== activeCurve) drawCurve(name, curves[name], curveColors[name], 2.1, false);
+      if (name !== activeCurve) drawCurve(name, curves[name], curveColors[name], false);
     }
-    drawCurve(activeCurve, curves[activeCurve], curveColors[activeCurve], 4.8, true);
+    drawCurve(activeCurve, curves[activeCurve], curveColors[activeCurve], true);
     return;
   }
   if (["flanger", "chorus", "delay", "resonator"].includes(effectForCurve(activeCurve))) {
     const activeEffect = effectForCurve(activeCurve);
     for (const name of curveNamesForEffect(activeEffect)) {
-      if (name !== activeCurve) drawCurve(name, curves[name], curveColors[name], 2.1, false);
+      if (name !== activeCurve) drawCurve(name, curves[name], curveColors[name], false);
     }
-    drawCurve(activeCurve, curves[activeCurve], curveColors[activeCurve], 4.8, true);
+    drawCurve(activeCurve, curves[activeCurve], curveColors[activeCurve], true);
     return;
   }
-  drawCurve(activeCurve, curves[activeCurve], curveColors[activeCurve], 4.8, true);
+  drawCurve(activeCurve, curves[activeCurve], curveColors[activeCurve], true);
 }
 
 function paintSourceRaster(ctx,w,h,plotW,scale) {

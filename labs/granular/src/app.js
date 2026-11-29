@@ -1,3 +1,4 @@
+import {curveStrokeWidth} from "../../../src/curve-stroke.js";
 import {eraseModifier, firstPointModifier, eraseAtPoint, verticalTargets} from "../../../src/curve-point-gesture.js";
 import {createSourceLoadGate, fetchDefaultSource} from "./default-source.js?v=20261029-bach1";
 import {beginVerticalGroup, moveVerticalGroup, restoreVerticalGroup, verticalGroupSuffix, drawVerticalGroupRing} from "./curve-group-edit.js?v=20261027-shift1";
@@ -526,12 +527,12 @@ function drawParameterScale() {
   ctx.restore();
 }
 
-function drawCurve(curve, color, width, fillPoints, alpha = 1) {
+function drawCurve(curve, color, fillPoints, alpha = 1) {
   const { left, width: w, height: h } = getPlotBounds();
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.strokeStyle = color;
-  ctx.lineWidth = width;
+  ctx.lineWidth = curveStrokeWidth(fillPoints);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   ctx.beginPath();
@@ -609,9 +610,9 @@ function draw() {
   drawParameterScale();
   drawCurveAxisHints(w);
   for (const name of Object.keys(curves)) {
-    if (name !== activeCurve && editedCurves[name]) drawCurve(curves[name], curveColors[name], 2.1, false, 1);
+    if (name !== activeCurve && editedCurves[name]) drawCurve(curves[name], curveColors[name], false, 1);
   }
-  drawCurve(curves[activeCurve], curveColors[activeCurve], 4.8, true, 1);
+  drawCurve(curves[activeCurve], curveColors[activeCurve], true, 1);
   if (buffer) {
     const x = plot.left + ((playheadSeconds / Math.max(1, settings().durationSeconds)) * plot.width);
     ctx.strokeStyle = "rgba(226, 236, 244, 0.86)";

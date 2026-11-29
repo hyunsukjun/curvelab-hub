@@ -1,3 +1,4 @@
+import {curveStrokeWidth} from "../../../src/curve-stroke.js";
 import {eraseModifier, firstPointModifier, eraseAtPoint, verticalTargets} from "../../../src/curve-point-gesture.js";
 import {createSourceLoadGate, fetchDefaultSource} from "./default-source.js?v=20261029-bach1";
 import {beginVerticalGroup, moveVerticalGroup, restoreVerticalGroup, verticalGroupSuffix, drawVerticalGroupRing} from "./curve-group-edit.js?v=20261027-shift1";
@@ -1014,7 +1015,7 @@ function formatDeviationAxis(amount) {
 function drawCurve(name, isActive) {
   const curve = curves[name];
   ctx.strokeStyle = curveColors[name];
-  ctx.lineWidth = isActive ? 3.2 : 1.8;
+  ctx.lineWidth = curveStrokeWidth(isActive);
   ctx.globalAlpha = isActive || editedCurves[name] ? 1 : 0.58;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";

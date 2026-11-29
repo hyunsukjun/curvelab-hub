@@ -1,3 +1,4 @@
+import {curveStrokeWidth} from "../../../src/curve-stroke.js";
 import {eraseModifier, firstPointModifier, eraseAtPoint, verticalTargets} from "../../../src/curve-point-gesture.js";
 import {shouldPaint} from "../../../src/visual-activity.js";
 import {prepareHrtf, createPreviewPosition} from './preview-spatial.js?v=20261030-entry-history1';
@@ -1233,7 +1234,7 @@ function drawCurveLine(name, color) {
   const points = curves[name];
   curveCtx.strokeStyle = color;
   curveCtx.globalAlpha = name === activeCurve ? 1 : 0.42;
-  curveCtx.lineWidth = name === activeCurve ? 4.8 : 2.1;
+  curveCtx.lineWidth = curveStrokeWidth(name === activeCurve);
   curveCtx.lineCap = "round";
   curveCtx.lineJoin = "round";
   curveCtx.beginPath();
