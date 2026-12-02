@@ -28,7 +28,7 @@ export default {
   "lab.clearCurrent": "将选中的曲线恢复为默认值。",
   "audio.resetButton": "将速度、音高和声像曲线恢复为默认值。",
   "audio.stretchHelp": [
-    "速度 · −2× 至 +2×",
+    "速度 · −4× 至 +4×",
     "改变源音频的播放速度。负值反向播放，0 则锁定源音频的播放位置。"
   ],
   "audio.pitchHelp": [

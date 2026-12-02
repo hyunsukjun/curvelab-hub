@@ -1,6 +1,6 @@
 export const TRANSFORM_CONSTANTS = Object.freeze({
-  minSpeed: -2,
-  maxSpeed: 2,
+  minSpeed: -4,
+  maxSpeed: 4,
   neutralSpeedNorm: 0.75,
   freezeThreshold: 0.02,
   minGrainSamples: 128,
@@ -35,8 +35,8 @@ export function valueAt(curve, x) {
 }
 
 export function speedFromNorm(y) {
-  return TRANSFORM_CONSTANTS.minSpeed
-    + (clamp(y, 0, 1) * (TRANSFORM_CONSTANTS.maxSpeed - TRANSFORM_CONSTANTS.minSpeed));
+  // Preserve saved curves: 0..1 still means -2..+2. Extended points may lie outside it.
+  return clamp((y - 0.5) * 4, TRANSFORM_CONSTANTS.minSpeed, TRANSFORM_CONSTANTS.maxSpeed);
 }
 
 export function centsFromNorm(y) {

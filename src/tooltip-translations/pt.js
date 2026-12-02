@@ -28,7 +28,7 @@ export default {
   "lab.clearCurrent": "Restaura os valores padrão da curva selecionada.",
   "audio.resetButton": "Restaura as curvas padrão de velocidade, tom e panorama.",
   "audio.stretchHelp": [
-    "Velocidade · −2× a +2×",
+    "Velocidade · −4× a +4×",
     "Altera a velocidade de reprodução da fonte. Valores negativos invertem o som e zero congela a posição da fonte."
   ],
   "audio.pitchHelp": [

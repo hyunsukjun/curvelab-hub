@@ -28,7 +28,7 @@ export default {
   "lab.clearCurrent": "Ripristina i valori predefiniti della curva selezionata.",
   "audio.resetButton": "Ripristina le curve predefinite di velocità, intonazione e panoramica.",
   "audio.stretchHelp": [
-    "Velocità · da −2× a +2×",
+    "Velocità · da −4× a +4×",
     "Modifica la velocità di riproduzione della sorgente. I valori negativi invertono la riproduzione e zero blocca la posizione nella sorgente."
   ],
   "audio.pitchHelp": [

@@ -28,7 +28,7 @@ export default {
   "lab.clearCurrent": "選択中のカーブを既定値に戻します。",
   "audio.resetButton": "速度・ピッチ・パンのカーブを既定値に戻します。",
   "audio.stretchHelp": [
-    "速度 · −2×〜+2×",
+    "速度 · −4×〜+4×",
     "ソースの再生速度を変えます。負の値では逆再生し、0ではソース位置を固定します。"
   ],
   "audio.pitchHelp": [

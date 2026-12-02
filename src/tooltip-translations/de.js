@@ -28,7 +28,7 @@ export default {
   "lab.clearCurrent": "Setzt die ausgewählte Kurve auf ihre Standardwerte zurück.",
   "audio.resetButton": "Stellt die Standardkurven für Geschwindigkeit, Tonhöhe und Panorama wieder her.",
   "audio.stretchHelp": [
-    "Geschwindigkeit · −2× bis +2×",
+    "Geschwindigkeit · −4× bis +4×",
     "Ändern Sie die Wiedergabegeschwindigkeit der Quelle. Negative Werte spielen rückwärts ab. Null hält die Quellposition fest."
   ],
   "audio.pitchHelp": [

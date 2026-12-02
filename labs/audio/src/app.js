@@ -538,6 +538,15 @@ function getPlotBounds() {
   };
 }
 
+// Speed's stored coordinate stays on the original scale, independent of the visible ruler.
+function editorSpan(name) {
+  return name === "stretch" ? 2 : 1;
+}
+
+function plotY(name, value) {
+  return screenY(name, 0.5 + (value - 0.5) / editorSpan(name));
+}
+
 function getParameterTicks() {
   if (activeCurve === "pitch") {
     return [
@@ -551,13 +560,12 @@ function getParameterTicks() {
   if (activeCurve === "pan") {
     return [{ y: 1, label: "R" }, { y: 0.5, label: "C" }, { y: 0, label: "L" }];
   }
-  return [
-    { y: 1, label: "+2.0x" },
-    { y: 0.75, label: "+1.0x" },
-    { y: 0.5, label: "0.0x", emphasis: true },
-    { y: 0.25, label: "-1.0x" },
-    { y: 0, label: "-2.0x" }
-  ];
+  return [4, 2, 1, 0, -1, -2, -4].map(speed => ({
+    y: 0.5 + speed / 4,
+    label: (speed > 0 ? "+" : "") + speed.toFixed(1) + "x",
+    emphasis: speed === 0,
+    normalSpeed: speed === 1
+  }));
 }
 
 function drawParameterScale() {
@@ -569,7 +577,7 @@ function drawParameterScale() {
   ctx.strokeStyle = "rgba(139, 149, 162, 0.18)";
   ctx.lineWidth = 1;
   for (const tick of getParameterTicks()) {
-    const y = screenY(activeCurve, tick.y) * height;
+    const y = plotY(activeCurve, tick.y) * height;
     const textY = Math.max(9, Math.min(height - 7, y + 4));
     ctx.font = tick.emphasis
       ? canvasType.majorTick
@@ -578,9 +586,10 @@ function drawParameterScale() {
     ctx.strokeStyle = tick.emphasis ? "rgba(160, 170, 182, 0.35)" : "rgba(139, 149, 162, 0.18)";
     ctx.lineWidth = tick.emphasis ? 1.6 : 1;
     ctx.fillText(tick.label, left - 9, textY);
+    ctx.setLineDash(tick.normalSpeed ? [4, 4] : []);
     ctx.beginPath();
     ctx.moveTo(left - 5, y);
-    ctx.lineTo(tick.emphasis ? left + width : left, y);
+    ctx.lineTo(tick.emphasis || tick.normalSpeed ? left + width : left, y);
     ctx.stroke();
   }
   ctx.strokeStyle = "rgba(160, 170, 182, 0.4)";
@@ -594,7 +603,7 @@ function drawParameterScale() {
 const curveSampleStep = 3;
 
 function drawCurve(curve, color, fillPoints, curveName) {
-  curveTags.add(curveName, curveLabels[curveName], color, curve, t => screenY(curveName, valueAt(curve,t)) * canvasCssHeight);
+  curveTags.add(curveName, curveLabels[curveName], color, curve, t => plotY(curveName, valueAt(curve,t)) * canvasCssHeight);
   const { left, width: w, height: h } = getPlotBounds();
   ctx.save();
   ctx.globalAlpha = 1;
@@ -607,7 +616,7 @@ function drawCurve(curve, color, fillPoints, curveName) {
     const x = i / w;
     const y = valueAt(curve, x);
     const px = left + (x * w);
-    const py = screenY(curveName, y) * h;
+    const py = plotY(curveName, y) * h;
     if (i === 0) ctx.moveTo(px, py);
     else ctx.lineTo(px, py);
   }
@@ -617,7 +626,7 @@ function drawCurve(curve, color, fillPoints, curveName) {
     const verticalPoints = new Set(getVerticalPoints());
     for (const point of curve) {
       ctx.beginPath();
-      ctx.arc(left + (point.x * w), screenY(curveName, point.y) * h, 6, 0, Math.PI * 2);
+      ctx.arc(left + (point.x * w), plotY(curveName, point.y) * h, 6, 0, Math.PI * 2);
       ctx.fillStyle = color;
       ctx.fill();
       ctx.strokeStyle = "#191c20";
@@ -627,7 +636,7 @@ function drawCurve(curve, color, fillPoints, curveName) {
         ctx.beginPath();
         // Keep the group ring inside the existing right plot padding.
         const ringRadius = Math.max(1, Math.min(9, canvasCssWidth - (left + point.x * w) - 0.75));
-        ctx.arc(left + (point.x * w), screenY(curveName, point.y) * h, ringRadius, 0, Math.PI * 2);
+        ctx.arc(left + (point.x * w), plotY(curveName, point.y) * h, ringRadius, 0, Math.PI * 2);
         ctx.strokeStyle = color;
         ctx.lineWidth = 1.25;
         ctx.stroke();
@@ -678,7 +687,7 @@ function drawPointTooltip(curveName, point) {
   const groupCount = getVerticalPoints().length;
   const text = formatPointValue(curveName, point) + (groupCount ? ` · ${groupCount} ${groupCount === 1 ? "point" : "points"} ↕` : "");
   const px = left + (point.x * w);
-  const py = screenY(curveName, point.y) * h;
+  const py = plotY(curveName, point.y) * h;
   const paddingX = 8;
   const boxHeight = 26;
 
@@ -1230,14 +1239,15 @@ function pointerToPoint(event) {
   const { left, width } = getPlotBounds();
   const canvasX = event.clientX - rect.left;
   const x = Math.max(0, Math.min(1, (canvasX - left) / width));
-  const y = Math.max(0, Math.min(1, curveY(activeCurve, (event.clientY - rect.top) / rect.height)));
+  const fraction = Math.max(0, Math.min(1, curveY(activeCurve, (event.clientY - rect.top) / rect.height)));
+  const y = 0.5 + (fraction - 0.5) * editorSpan(activeCurve);
   return { x, y };
 }
 
 function findPointNearPointer(point) {
   const curve = curves[activeCurve];
   const xRadius = 10 / getPlotBounds().width;
-  const yRadius = 10 / canvasCssHeight;
+  const yRadius = 10 * editorSpan(activeCurve) / canvasCssHeight;
   let bestIndex = -1;
   let bestDistance = Infinity;
   for (let i = 0; i < curve.length; i += 1) {
@@ -1345,11 +1355,12 @@ function beginCurveDrag(event) {
       return;
     }
     const points = verticalTargets(curve, selectedPoint, event[firstPointModifier] && !event.shiftKey).map(point => ({ point, y: point.y }));
+    const halfSpan = editorSpan(activeCurve) / 2;
     verticalDrag = {
       curveName: activeCurve, points, startY: p.y, delta: 0, changed: false,
       wasEdited: editedCurves[activeCurve],
-      minDelta: points.reduce((limit, entry) => Math.max(limit, -entry.y), -1),
-      maxDelta: points.reduce((limit, entry) => Math.min(limit, 1 - entry.y), 1)
+      minDelta: points.reduce((limit, entry) => Math.max(limit, 0.5 - halfSpan - entry.y), -Infinity),
+      maxDelta: points.reduce((limit, entry) => Math.min(limit, 0.5 + halfSpan - entry.y), Infinity)
     };
     hoverPoint = { curveName: activeCurve, pointIndex: selectedPoint };
     dragging = true;

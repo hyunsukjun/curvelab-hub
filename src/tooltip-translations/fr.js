@@ -28,7 +28,7 @@ export default {
   "lab.clearCurrent": "Rétablissez les valeurs par défaut de la courbe sélectionnée.",
   "audio.resetButton": "Rétablissez les courbes par défaut de vitesse, de hauteur et de panoramique.",
   "audio.stretchHelp": [
-    "Vitesse · −2× à +2×",
+    "Vitesse · −4× à +4×",
     "Modifiez la vitesse de lecture de la source. Une valeur négative inverse le sens de lecture et zéro fige la position dans la source."
   ],
   "audio.pitchHelp": [

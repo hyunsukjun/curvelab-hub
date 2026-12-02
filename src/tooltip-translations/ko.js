@@ -28,7 +28,7 @@ export default {
   "lab.clearCurrent": "선택한 커브를 기본값으로 되돌립니다.",
   "audio.resetButton": "속도, 음높이, 팬 커브를 기본값으로 되돌립니다.",
   "audio.stretchHelp": [
-    "속도 · −2× ~ +2×",
+    "속도 · −4× ~ +4×",
     "소스 재생 속도를 조절합니다. 음수에서는 역재생하고, 0에서는 소스 재생 위치가 멈춥니다."
   ],
   "audio.pitchHelp": [
