@@ -14,7 +14,7 @@ import {HubSession} from './session.js?v=workspace-qa1';
 import {configuredOutputChannels} from './channel-output.js?v=hub-channel-output1';
 import {OUTPUT_GAIN_MIN_DB,OUTPUT_GAIN_MAX_DB,outputGainForPeak,outputGainLinear} from './output-gain.js?v=hub-live-edits1';
 import {renderJob} from './renderer.js?v=hub-bank-first-point1';
-import {connectSourceEditor} from './source-ui.js?v=workspace-qa1';
+import {connectSourceEditor} from './source-ui.js?v=compact-layout1';
 import {readAudioFile,validateAudioBuffer} from '../labs/audio/src/audio-import.js';
 import {summarizeChannels,peakOf,paintWaveform} from '../labs/audio/src/waveform-view.js';
 import {analyzeSourceColors} from '../labs/audio/src/source-colors.js';
@@ -246,7 +246,7 @@ function refreshDraft(){
 function styleLabWorkspace(frame){
  const stylesheet=frame.contentDocument.createElement('link');
  stylesheet.rel='stylesheet';
- stylesheet.href=new URL('./workspace-lab.css?v=workspace-qa1',import.meta.url).href;
+ stylesheet.href=new URL('./workspace-lab.css?v=compact-layout1',import.meta.url).href;
  stylesheet.onload=()=>{if(!frame.hidden)fitEditor();};
  frame.contentDocument.head.append(stylesheet);
 }
@@ -361,7 +361,7 @@ function onCurrent(v,restored){
  const newStage=v.current?.id!==entryStageId;
  // Keep the visible excerpt through volume and fade edits, including Undo/Redo.
  if(newStage||restored||packet?.channels[0].length!==v.current?.frames){
-  zoom=1;
+  setZoomLevel(1);
   viewStart=0;
  }
  if(newStage){entryStageId=v.current?.id;entrySignature=null;}
@@ -829,8 +829,14 @@ $('export').onclick=async()=>{
  finally{exporting=false;$('export').removeAttribute('aria-busy');renderControls();}
 };
 function viewRange(){const n=packet?.channels[0].length||0,span=Math.max(1,Math.round(n/zoom));viewStart=Math.max(0,Math.min(viewStart,Math.max(0,n-span)));return {start:viewStart,end:Math.min(n,viewStart+span)};}
-function setZoom(z){const v=viewRange(),center=(v.start+v.end)/2;zoom=Math.max(1,Math.min(64,z));viewStart=Math.round(center-(packet?.channels[0].length||0)/zoom/2);draw();}
-$('zoom-in').onclick=()=>setZoom(zoom*2);$('zoom-out').onclick=()=>setZoom(zoom/2);$('zoom-fit').onclick=()=>{zoom=1;viewStart=0;draw()};let navigating=false;
+function setZoomLevel(value){
+ zoom=Math.max(1,Math.min(64,value));
+ const overview=$('overview');
+ $('input-body').toggleAttribute('data-zoomed',zoom>1);
+ if(zoom===1&&document.activeElement===overview&&!overview.offsetHeight)$('wave').focus({preventScroll:true});
+}
+function setZoom(z){const v=viewRange(),center=(v.start+v.end)/2;setZoomLevel(z);viewStart=Math.round(center-(packet?.channels[0].length||0)/zoom/2);draw();}
+$('zoom-in').onclick=()=>setZoom(zoom*2);$('zoom-out').onclick=()=>setZoom(zoom/2);$('zoom-fit').onclick=()=>{setZoomLevel(1);viewStart=0;draw()};let navigating=false;
 window.addEventListener('keydown', e => {
  const zoomIn = e.key === '+' || e.key === '=';
  if (!zoomIn && e.key !== '-' && e.key !== '−') return;
@@ -892,7 +898,7 @@ window.addEventListener('blur',cancelResize);
 // Coalesce layout work. Observe only available space and non-canvas chrome;
 // never feed the expanded Lab canvas height back into its own minimum.
 const layoutObserver=new ResizeObserver(fitEditor);
-for(const element of [$('workspace-scroll'),$('workspace-top'),document.querySelector('.source .bar'),document.querySelector('.edit-controls'),$('edit-help'),$('chain-panel'),$('result-panel'),$('labs'),document.querySelector('.route')])layoutObserver.observe(element);
+for(const element of [$('workspace-scroll'),$('workspace-top'),document.querySelector('.source .bar'),$('overview'),document.querySelector('.edit-controls'),$('edit-help'),$('chain-panel'),$('result-panel'),$('labs'),document.querySelector('.route')])layoutObserver.observe(element);
 new ResizeObserver(draw).observe($('wave'));
 window.addEventListener('resize',fitEditor);
 render(session.view());syncEditor();void loadDefaultSample();window.addEventListener('pagehide',()=>{editorLoadController?.abort();session.cancel();void stopPlayback();for(const r of records.values())void r.frame.contentWindow.hubBridge?.stop()});

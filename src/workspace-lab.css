@@ -64,3 +64,16 @@ body[data-hub-lab="oscillator"] .editor .controlBand {
     min-width: 44px;
   }
 }
+
+/* The iframe's own width determines whether the square and a 500px curve fit. */
+@media (pointer: fine) and (min-width: 660px) and (max-width: 900px) {
+  body[data-hub-lab="space"][data-hub-density="compact"] .legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  body[data-hub-lab="space"][data-hub-density="compact"] .workspace {
+    --hub-spatial-size: clamp(148px, 100vw - 512px, 180px);
+    grid-template-columns: minmax(0, 1fr) var(--hub-spatial-size) !important;
+  }
+}

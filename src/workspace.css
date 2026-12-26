@@ -159,8 +159,7 @@ body > main {
   outline: 2px solid #94caff;
   outline-offset: -2px;
 }
-.chain-head, .result-head { display: flex; align-items: center; gap: 7px; padding: 2px 10px; }
-.result-head { flex-wrap: wrap; }
+.chain-head, .result-head { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; padding: 2px 10px; }
 #result-preview { margin-inline-start: auto; min-height: 28px; padding: 2px 8px; }
 #chain-panel { margin-bottom: 6px; }
 #chain-panel .history-band { margin: 0 0 0 19px; }
@@ -305,4 +304,65 @@ body > main {
   #workspace-header :is(.workspace-command,.info-button) { min-width: 44px; min-height: 44px; }
   #workspace-content #labs button { min-height: 46px; }
   .source > .bar > .actions .edit-icon { width: 44px; min-height: 44px; }
+}
+
+/* Short desktop windows: keep the full-size transport outside the scroll area. */
+@media (pointer: fine) and (max-height: 900px) {
+  body > main { padding-block: 6px; }
+  #workspace-content #labs { margin-bottom: 4px; }
+  #result-panel { margin-top: 2px; }
+  .source { padding-bottom: 3px; }
+  #input-body { padding-top: 1px; }
+  /* At Fit the overview has no scroll range. Keep the detailed waveform and
+     its accessible description, and show the navigator as soon as it can pan. */
+  #input-body:not([data-zoomed]) #overview { display: none; }
+  #input-body #edit-help { position: absolute; width: 1px; height: 1px; min-height: 0; clip-path: inset(50%); overflow: hidden; padding: 0; white-space: nowrap; }
+  #input-body .edit-controls { padding-block: 1px; }
+  #input-caption { cursor: help; }
+  .source > .bar { column-gap: 8px; }
+  .source > .bar > .source-file-meta { flex-basis: 250px; gap: 6px; }
+  .source > .bar:has(#restore-original:not([hidden])) > .source-file-meta { flex-basis: 300px; }
+  .source > .bar > .actions { column-gap: 6px; }
+  #chain-panel { margin-bottom: 4px; }
+  #draft-state { white-space: nowrap; }
+
+  /* Leave one stable row even before the first edit: showing Modified and
+     Process from Here must not move the graph under a pointer. */
+  @media (min-width: 620px) {
+    #workspace-header:has(#import-error:not([hidden])) {
+      grid-template-areas: "brand commands warning inspector";
+    }
+    #chain-panel { display: flex; align-items: flex-start; flex-wrap: wrap; column-gap: 8px; }
+    #chain-panel .chain-head { flex: none; max-width: 100%; padding-right: 0; }
+    /* Reserve the Modified badge before a drag so the saved stages stay put. */
+    #chain-panel:has(#history:not(:empty,[hidden])) .chain-head { min-width: 270px; }
+    /* Narrow Inspector layouts still need room for a stage and the action. */
+    #chain-panel .history-band { flex: 1 0 min(100%, 365px); margin: 0; align-items: center; min-width: 0; flex-wrap: nowrap; min-height: 34px; }
+    #chain-panel .history-band:has(#history:is(:empty,[hidden])) { flex-basis: 128px; }
+    #chain-panel #history { min-width: 0; padding-block: 3px; }
+    #chain-panel .history-origin { max-width: 120px; }
+    #chain-panel #continue-output { flex: none; margin-block-start: 0; }
+    #chain-panel #chain-fold:disabled { visibility: hidden; }
+  }
+  @media (min-width: 720px) {
+    .workspace-transport { gap: 10px; }
+    .workspace-transport .output-controls { flex-basis: clamp(316px, 40vw, 418px); }
+    .workspace-transport .playback-controls { flex-basis: 320px; }
+  }
+  /* Only merge the header and transport when the warning can stay in-line
+     without squeezing the seek bar or displacing the output controls. */
+  @media (min-width: 1120px) {
+    #workspace-top { display: flex; align-items: center; gap: 10px; }
+    #workspace-header { display: contents; }
+    #workspace-header .workspace-actions { flex: none; }
+    #workspace-header #inspect-toggle { flex: none; order: 1; }
+    #workspace-header #import-error { flex: 0 1 auto; max-width: 380px; }
+    .workspace-transport { min-width: 0; flex: 1 0 630px; padding: 0; }
+    .workspace-transport #clock { font-size: clamp(12px, 1.1vw, 16px); }
+    .workspace-transport .output-controls { flex-basis: clamp(316px, 32vw, 418px); }
+    #workspace-top:has(#import-error:not([hidden])) .workspace-transport { flex-basis: 600px; }
+    #workspace-top:has(#import-error:not([hidden])) .playback-controls { flex-basis: 290px; }
+    #workspace-top:has(#import-error:not([hidden])) .output-controls { flex-basis: 300px; }
+    #workspace-top:has(#import-error:not([hidden])) .clock-total { display: block; }
+  }
 }

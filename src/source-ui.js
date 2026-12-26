@@ -167,6 +167,7 @@ export function connectSourceEditor(session,repaint,getView=()=>({start:0,end:se
   const range=v.edit?.selection||[0,n],rate=v.current?.sampleRate||48000;
   $('selection-length').textContent=v.edit?.selection?`Selection · ${seconds((range[1]-range[0])/rate)} s`:'';
   $('edit-help').textContent=volume?(activeTool()==='eraser'?'Volume eraser · Click a point · Endpoints protected · Esc exits':'Volume · Click/drag points · Option-click deletes · Esc cancels'):'Drag to select · Delete joins · Corner handles fade · ⌘ Volume';
+  $('input-caption').title=$('edit-help').textContent;
  }
  function paint(ctx,w,h,v){
   const n=v.current?.frames||0;if(!n||!v.edit)return;const viewport=getView(),span=Math.max(1,viewport.end-viewport.start),x=f=>64+(f-viewport.start)/span*(w-76),range=gesture?.kind==='select'?[Math.min(gesture.start,gesture.at),Math.max(gesture.start,gesture.at)]:v.edit.selection;
