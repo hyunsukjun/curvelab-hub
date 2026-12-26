@@ -1,5 +1,9 @@
 /* Presentation for the embedded editors. The standalone editor styles stay separate. */
 html, body[data-hub-lab] { background: #21262c !important; }
+/* The embedded Granular editor can be narrower than its standalone window. */
+html:has(body[data-hub-lab="granular"]) { min-width: 0; }
+body[data-hub-lab="granular"] #durationInput { margin-inline: 0; }
+body[data-hub-lab="space"] :is(.roomControls, .roomControls label, #reverbDecay) { min-width: 0; }
 body[data-hub-lab] {
   --cl-surface-control: #303840;
   --cl-edge-rest: #3a444e;

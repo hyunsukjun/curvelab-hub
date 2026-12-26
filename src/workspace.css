@@ -38,7 +38,6 @@ body > main {
 }
 #workspace-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 #workspace-scroll { min-width: 0; }
-#workspace-content { container: workspace / inline-size; }
 #workspace-content #lab-frame-wrap { min-height: 0; }
 #workspace-top {
   flex: 0 0 auto;
@@ -102,19 +101,21 @@ body > main {
 .source,
 #result-panel { background: var(--plot-surface); border-radius: 5px; }
 .source > .bar {
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "file actions";
+  /* Zoom and volume edits change the tools' width. Wrap before they cover Original. */
+  display: flex;
+  flex-wrap: wrap;
   gap: 6px 12px;
   min-height: 40px;
   padding: 4px 10px;
 }
 .source > .bar > .source-file-meta {
+  flex: 1 1 300px;
   justify-content: flex-start;
-  justify-self: stretch;
   gap: 8px;
   max-width: none;
   transform: none;
 }
+.source > .bar > .actions { flex: 0 0 auto; justify-content: flex-start; }
 .source-file-meta h2,
 #chain-caption,
 #result-caption { color: var(--section-accent); font-weight: 650; }
@@ -262,16 +263,13 @@ body > main {
 .workspace-transport .hub-meter-track { background: #25323a; border-color: #647781; border-radius: 3px; }
 .workspace-transport .hub-meter-value { font: 10px/1 var(--time-font); color: #bac7d2; text-align: right; }
 
-@container workspace (max-width: 680px) {
-  .source > .bar {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "file" "actions";
-  }
-  .source > .bar > .actions { justify-self: start; justify-content: flex-start; }
-}
 @media (max-width: 760px) {
-  #work-area:has(> #inspector:not([hidden])) { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
-  #inspector { width: auto; margin-inline-start: calc(var(--hub-rail-safe) + var(--hub-scrollbar-inset, 0px)); max-height: min(30dvh, 240px); border-left: 0; border-top: 1px solid var(--hub-control-edge); }
+  #work-area:has(> #inspector:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr);
+    /* Leave room for the 8-channel plot and its header while the Inspector scrolls. */
+    grid-template-rows: minmax(0, 1fr) min(30dvh, 240px, max(80px, 100% - var(--output-reserve, 220px)));
+  }
+  #inspector { width: auto; margin-inline-start: calc(var(--hub-rail-safe) + var(--hub-scrollbar-inset, 0px)); border-left: 0; border-top: 1px solid var(--hub-control-edge); }
   #workspace-header:has(#import-error:not([hidden])) {
     grid-template-areas: "brand commands . inspector" "warning warning warning warning";
   }
@@ -279,6 +277,8 @@ body > main {
   .workspace-transport .output-controls { flex-basis: 100%; }
 }
 @media (max-width: 480px) {
+  /* The Output metadata wraps below its title at phone widths. */
+  #work-area { --output-reserve: 256px; }
   .source-file-meta { flex-wrap: wrap; column-gap: 6px; }
   .source-file-meta #input-name { flex: 1 1 115px; max-width: 100%; }
   #workspace-content #labs button { flex: 1 1 28%; }
@@ -287,6 +287,18 @@ body > main {
   .workspace-transport #clock { font-size: 10px; }
   .workspace-transport .transport { gap: 3px; }
   .workspace-transport .output-controls { gap: 9px; }
+}
+@media (max-width: 380px) {
+  .playback-controls { flex-wrap: wrap; row-gap: 0; }
+  .workspace-transport #seek { order: 1; flex-basis: 100%; margin: 0; }
+  .workspace-transport #clock { margin-left: auto; text-align: right; }
+  .workspace-transport .clock-total { display: block; }
+}
+@media (pointer: coarse) and (max-width: 380px) {
+  #workspace-header { column-gap: 0; }
+  #workspace-header h1 { font-size: 15px; }
+  #workspace-header .workspace-actions { gap: 0; }
+  #workspace-header .workspace-command { padding-inline: 2px; }
 }
 @media (pointer: coarse) {
   .workspace-fold, .inspector-head button, #result-preview,

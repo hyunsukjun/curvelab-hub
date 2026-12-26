@@ -13,32 +13,54 @@ export function connectSourceEditor(session,repaint,getView=()=>({start:0,end:se
  const frame=e=>{const r=wave.getBoundingClientRect(),v=getView();return Math.round(v.start+Math.max(0,Math.min(1,(e.clientX-r.left-64)/Math.max(1,r.width-76)))*(v.end-v.start));};
  const editable=()=>{const v=session.view();return !!v.edit&&!v.activeJob&&!view?.activeJob&&!pending&&v.current.frames>0;};
  function refresh(){render(session.view());repaint();}
+ async function editFromControl(target,apply){
+  // An edit can disable its button. Keep shortcuts on the waveform unless
+  // the user moved focus elsewhere while the edit was running.
+  const hadFocus=document.activeElement===target;
+  const changed=await apply();
+  if(changed&&hadFocus&&(document.activeElement===target||document.activeElement===document.body))wave.focus({preventScroll:true});
+ }
+ function sourceHistoryKey(e){
+  if(e.defaultPrevented||e.isComposing||gesture||pending||view?.activeJob)return;
+  if(e.altKey||!(e.metaKey||e.ctrlKey)||e.key.toLowerCase()!=='z')return;
+  e.preventDefault();
+  void editFromControl(e.currentTarget,()=>e.shiftKey?session.redoEdit():session.undoEdit());
+ }
+ function bindEditButton(id,apply){
+  const button=$(id);
+  button.addEventListener('keydown',sourceHistoryKey);
+  button.onclick=e=>{
+   // WebKit can activate a button without focusing it.
+   if(e.isTrusted&&document.activeElement===document.body)button.focus({preventScroll:true});
+   return editFromControl(button,apply);
+  };
+ }
  async function applyVolume(next,id,pause){
   if(pending)return;pending=true;refresh();busyChanged();
-  try{await pause;if(session.working?.id===id&&!session.job)await session.edit('volume',next.volume);}
+  try{await pause;if(session.working?.id===id&&!session.job)return await session.edit('volume',next.volume);}
   catch(e){session.error=e.message;session.status='Volume not applied: '+e.message;session.emit();}
   finally{pending=false;refresh();busyChanged();}
  }
  async function applyReverse(){
   if(!editable()||gesture)return;
-  const working=session.working,button=$('source-reverse'),hadFocus=document.activeElement===button;
+  const working=session.working;
   pending=true;refresh();busyChanged();
   try{
    await beforeVolume();
-   if(session.working===working&&!session.job)await session.edit('reverse');
+   if(session.working===working&&!session.job)return await session.edit('reverse');
   }catch(e){session.error=e.message;session.status='Reverse not applied: '+e.message;session.emit();}
-  finally{
-   pending=false;refresh();busyChanged();
-   if(hadFocus&&(document.activeElement===button||document.activeElement===document.body))wave.focus({preventScroll:true});
-  }
+  finally{pending=false;refresh();busyChanged();}
  }
  function finish(cancel=false,e){
   if(!gesture)return;if(e&&!cancel)move(e);const g=gesture;gesture=null;
   if(g.target.hasPointerCapture(g.id))g.target.releasePointerCapture(g.id);
   if(!cancel&&editable()){
    if(g.kind==='volume'){if(g.draft!==g.previous)void applyVolume(g.draft,g.node,g.pause);}
-   else if(g.kind==='select'){session.select(g.start,g.at);if(Math.abs(g.at-g.start)<2)seek(g.start);}
-   else void session.edit(g.kind,g.value);
+   else if(g.kind==='select'){
+    session.select(g.start,g.at);
+    if(g.start===g.at)keyboardRange={anchor:g.start,caret:g.start,frames:session.view().current.frames};
+    if(Math.abs(g.at-g.start)<2)seek(g.start);
+   }else void editFromControl(g.target,()=>session.edit(g.kind,g.value));
   }
   refresh();
  }
@@ -67,6 +89,7 @@ export function connectSourceEditor(session,repaint,getView=()=>({start:0,end:se
   e.preventDefault();e.currentTarget.focus();gesture={kind,start:frame(e),at:frame(e),value:kind==='select'?0:v.edit[kind],target:e.currentTarget,id:e.pointerId,node:v.current.inputId};e.currentTarget.setPointerCapture(e.pointerId);repaint();
  }
  for(const [target,kind]of [[wave,'select'],[$('fade-in-handle'),'fadeIn'],[$('fade-out-handle'),'fadeOut']]){
+  target.addEventListener('keydown',sourceHistoryKey);
   target.addEventListener('pointerdown',e=>down(e,kind));target.addEventListener('pointermove',move);target.addEventListener('pointerup',e=>finish(false,e));target.addEventListener('pointercancel',()=>finish(true));target.addEventListener('lostpointercapture',()=>finish(true));
  }
  wave.addEventListener('blur',()=>{keyboardRange=null;});
@@ -75,7 +98,8 @@ export function connectSourceEditor(session,repaint,getView=()=>({start:0,end:se
  window.addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]'))return;
   if(e.key==='Escape'&&(gesture||latched)){e.preventDefault();e.stopImmediatePropagation();finish(true);latched=false;refresh();toolChanged(null);return;}
-  if(e.key==='Meta'&&editable()&&!e.target.matches('input,select,textarea')&&!e.target.isContentEditable){held=true;refresh();}
+  // Switching to volume mode hides these controls before the Z key arrives.
+  if(e.key==='Meta'&&editable()&&!e.target.matches('input,select,textarea,.fade-handle,#delete')&&!e.target.isContentEditable){held=true;refresh();}
  },true);
  function extendSelection(key,v){
   const {start,end}=getView();
@@ -99,7 +123,6 @@ export function connectSourceEditor(session,repaint,getView=()=>({start:0,end:se
  }
  wave.addEventListener('keydown',e=>{
   if(e.defaultPrevented||e.isComposing||gesture||pending||view?.activeJob)return;
-  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?session.redoEdit():session.undoEdit();return;}
   if(!editable())return;const v=session.view();
   if((e.metaKey||e.ctrlKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='a'){
    e.preventDefault();keyboardRange=null;session.select(0,v.current.frames);return;
@@ -125,9 +148,11 @@ export function connectSourceEditor(session,repaint,getView=()=>({start:0,end:se
   if(!editable()||editing()||!['ArrowLeft','ArrowRight','Home'].includes(e.key))return;e.preventDefault();const v=session.view(),delta=(e.key==='ArrowRight'?1:-1)*(side==='fadeIn'?1:-1)*v.current.sampleRate*.01,target=e.currentTarget;
   const changed=await session.edit(side,e.key==='Home'?0:v.edit[side]+delta);if(changed&&document.activeElement===document.body&&target.isConnected&&!target.disabled)target.focus({preventScroll:true});
  });
- $('delete').onclick=()=>!editing()&&session.edit('delete');$('undo-edit').onclick=()=>session.undoEdit();$('redo-edit').onclick=()=>session.redoEdit();
- $('source-reverse').onclick=()=>void applyReverse();
- $('volume-reset').onclick=()=>{if(editable()&&!gesture)void applyVolume({...model(session.view()),volume:[]},session.working.id,Promise.resolve().then(beforeVolume));};
+ bindEditButton('delete',()=>!editing()&&session.edit('delete'));
+ bindEditButton('undo-edit',()=>session.undoEdit());
+ bindEditButton('redo-edit',()=>session.redoEdit());
+ bindEditButton('source-reverse',applyReverse);
+ bindEditButton('volume-reset',()=>editable()&&!gesture&&applyVolume({...model(session.view()),volume:[]},session.working.id,Promise.resolve().then(beforeVolume)));
  function render(v){
   view=v;if(gesture&&(gesture.node!==v.current?.inputId||v.activeJob))finish(true);
   if(lastNode!==v.current?.inputId){lastNode=v.current?.inputId;keyboardRange=null;selected=Math.min(selected,Math.max(0,volumePoints(model(v),v.current?.frames||0).length-1));}

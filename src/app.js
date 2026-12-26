@@ -10,11 +10,11 @@ import {granularSourceMode} from './granular-source.js';
 import {NativeTransport} from './native-transport.js';
 import {PCMPlayer} from './player.js?v=hub-live-edits1';
 import {findSourceSeek} from '../labs/audio/src/source-seek.js';
-import {HubSession} from './session.js?v=mac-shell1';
+import {HubSession} from './session.js?v=workspace-qa1';
 import {configuredOutputChannels} from './channel-output.js?v=hub-channel-output1';
 import {OUTPUT_GAIN_MIN_DB,OUTPUT_GAIN_MAX_DB,outputGainForPeak,outputGainLinear} from './output-gain.js?v=hub-live-edits1';
 import {renderJob} from './renderer.js?v=hub-bank-first-point1';
-import {connectSourceEditor} from './source-ui.js?v=hub-keyboard-selection1';
+import {connectSourceEditor} from './source-ui.js?v=workspace-qa1';
 import {readAudioFile,validateAudioBuffer} from '../labs/audio/src/audio-import.js';
 import {summarizeChannels,peakOf,paintWaveform} from '../labs/audio/src/waveform-view.js';
 import {analyzeSourceColors} from '../labs/audio/src/source-colors.js';
@@ -80,10 +80,12 @@ const auditionBridge={
  transport:{
   pauseCompletes:true,
   state:()=>{
-   const duration=(player.packet||auditionCache?.packet)?.channels[0].length/48000
+   const packet=player.playing?player.packet:currentPreview()?.packet;
+   const duration=packet?.channels[0].length/48000
     || (usesSavedOutput()?session.current.packet.channels[0].length/48000:currentBridge()?.transport.state().duration)
     || session.working?.packet.channels[0].length/48000 || 0;
-   return {playing:player.playing,seconds:player.packet?player.frame/48000:Math.min(duration,outputPosition),duration};
+   const seconds=player.packet?player.frame/48000:outputPosition;
+   return {playing:player.playing,seconds:Math.min(duration,seconds),duration};
   },
   async play(){
    const token=++transportSerial;
@@ -98,11 +100,12 @@ const auditionBridge={
    queueLiveOutput();
   },
   pause:async()=>{
-   transportSerial++;
+   const token=++transportSerial;
    clearLiveOutput();
    if(auditionRequest?.live)auditionRequest.controller.abort();
    await player.pause();
-   outputPosition=player.frame/48000;
+   // A newer Stop or stage change owns the clock once the fade finishes.
+   if(token===transportSerial)outputPosition=player.frame/48000;
   },
   seek:progress=>seekAudition(progress*auditionBridge.transport.state().duration)
  },
@@ -243,7 +246,7 @@ function refreshDraft(){
 function styleLabWorkspace(frame){
  const stylesheet=frame.contentDocument.createElement('link');
  stylesheet.rel='stylesheet';
- stylesheet.href=new URL('./workspace-lab.css?v=mac-inspector1',import.meta.url).href;
+ stylesheet.href=new URL('./workspace-lab.css?v=workspace-qa1',import.meta.url).href;
  stylesheet.onload=()=>{if(!frame.hidden)fitEditor();};
  frame.contentDocument.head.append(stylesheet);
 }
@@ -282,6 +285,8 @@ async function syncEditor(){
    }
    if(token!==syncSerial)return;
    if(saved&&!restoreBeforeLoad)bridge.restore(saved);
+   // Original can reuse the same input buffer while discarding its previous controls.
+   if(!saved&&!reload)bridge.restore(rec.defaults);
    bridge.setEditingTool(sourceUI.tool||'pen');
    if(lab==='granular')await bridge.routeSource(granularSourceMode(workspace.grainChannel));
    if(token!==syncSerial)return;
@@ -352,13 +357,42 @@ function layoutEditors(){
  }finally{layoutRunning=false;}
 }
 
-function onCurrent(v){if(v.current?.id!==entryStageId){entryStageId=v.current?.id;entrySignature=null;}auditionCache=null;void stopPlayback();outputPosition=0;lastClock=null;sourceCursor=0;lastId=v.current?.inputId;packet=session.packet();workspace=structuredClone(session.editorWorkspace||{});workspace.byLab??={};if(workspace.active&&workspace.active!==active)entrySignature=null;active=workspace.active||active;workspace.active=active;workspace.grainChannel=granularSourceMode(workspace.grainChannel);$('grain-channel').value=workspace.grainChannel;zoom=1;viewStart=0;colorsData=null;peaks=packet?.channels[0].length?summarizeChannels(packet.channels):[];if(packet?.channels[0].length){const id=lastId;analyzeSourceColors({sampleRate:packet.sampleRate,length:packet.channels[0].length,numberOfChannels:packet.channels.length,getChannelData:i=>packet.channels[i]},data=>{if(lastId===id){colorsData=data;draw();}});}syncEditor();}
+function onCurrent(v,restored){
+ const newStage=v.current?.id!==entryStageId;
+ // Keep the visible excerpt through volume and fade edits, including Undo/Redo.
+ if(newStage||restored||packet?.channels[0].length!==v.current?.frames){
+  zoom=1;
+  viewStart=0;
+ }
+ if(newStage){entryStageId=v.current?.id;entrySignature=null;}
+ auditionCache=null;
+ void stopPlayback();
+ outputPosition=0;lastClock=null;sourceCursor=0;
+ lastId=v.current?.inputId;
+ packet=session.packet();
+ workspace=structuredClone(session.editorWorkspace||{});
+ workspace.byLab??={};
+ if(workspace.active&&workspace.active!==active)entrySignature=null;
+ active=workspace.active||active;
+ workspace.active=active;
+ workspace.grainChannel=granularSourceMode(workspace.grainChannel);
+ $('grain-channel').value=workspace.grainChannel;
+ colorsData=null;
+ peaks=packet?.channels[0].length?summarizeChannels(packet.channels):[];
+ if(packet?.channels[0].length){
+  const input=packet;
+  analyzeSourceColors({sampleRate:input.sampleRate,length:input.channels[0].length,numberOfChannels:input.channels.length,getChannelData:i=>input.channels[i]},data=>{
+   if(packet===input){colorsData=data;draw();}
+  });
+ }
+ syncEditor();
+}
 function render(v){
  if(ready&&!v.activeJob&&session.hasLimitError){
   const spec=currentSpec();
   if(session.clearResolvedLimitError(active,spec,matchingOutput(spec)))v={...v,error:session.error,status:session.status};
  }
- if(v.activeJob&&!lastBusy)void stopPlayback();lastBusy=v.activeJob;const restored=v.restoreCount!==lastRestoreCount;if(restored){lastRestoreCount=v.restoreCount;entrySignature=null;outputGainStage=null;}if(restored||v.current?.inputId!==lastId)onCurrent(v);sourceUI.render(v);$('input-name').textContent=packet?.name||v.current?.label||'Loading audio…';$('input-name').title=$('input-name').textContent;$('metadata').textContent=v.current?`${v.current.channels}ch · 48 kHz`:'';$('length').textContent=v.current?fmt(v.current.frames/48000):'';paintStatus(v.status,v.activeJob);$('cancel').hidden=!v.activeJob;$('progress').hidden=!v.activeJob;$('progress').value=v.progress;$('frame-block').hidden=!v.activeJob;$('frame-block').textContent=v.status;renderSavedHistory($('history'),v,{names,colors,disabled:assetLoading||v.activeJob,select:id=>selectSavedStage(id).catch(showError),remove:id=>{if(ready&&!sourceUI.busy&&!assetLoading&&!currentBridge()?.busy?.())session.deleteSelectedStage(id)},undoRemove:undoStageDeletion,redoRemove:redoStageDeletion});panels.setChain(v);renderControls();draw();}
+ if(v.activeJob&&!lastBusy)void stopPlayback();lastBusy=v.activeJob;const restored=v.restoreCount!==lastRestoreCount;if(restored){lastRestoreCount=v.restoreCount;entrySignature=null;outputGainStage=null;}if(restored||v.current?.inputId!==lastId)onCurrent(v,restored);sourceUI.render(v);$('input-name').textContent=packet?.name||v.current?.label||'Loading audio…';$('input-name').title=$('input-name').textContent;$('metadata').textContent=v.current?`${v.current.channels}ch · 48 kHz`:'';$('length').textContent=v.current?fmt(v.current.frames/48000):'';paintStatus(v.status,v.activeJob);$('cancel').hidden=!v.activeJob;$('progress').hidden=!v.activeJob;$('progress').value=v.progress;$('frame-block').hidden=!v.activeJob;$('frame-block').textContent=v.status;renderSavedHistory($('history'),v,{names,colors,disabled:assetLoading||v.activeJob,select:id=>selectSavedStage(id).catch(showError),remove:id=>{if(ready&&!sourceUI.busy&&!assetLoading&&!currentBridge()?.busy?.())session.deleteSelectedStage(id)},undoRemove:undoStageDeletion,redoRemove:redoStageDeletion});panels.setChain(v);renderControls();draw();}
 function eligibility(){const v=session.view();if(sourceUI.busy)return 'Applying source edit…';if(assetLoading)return 'Loading separate IR…';if(ready&&records.get(active)?.frame.contentWindow.hubBridge?.busy?.())return 'Preparing analysis or IR…';if(!ready)return editorFailure?.message||'Loading editor…';if(!v.current?.frames)return 'Open audio to begin';if(v.current.frames<4)return 'At least four source frames are required.';if(v.current.channels!==2)return 'Stereo input required.';const spec=records.get(active).frame.contentWindow.hubBridge.spec();if(!configuredOutputChannels(active,spec))return 'Choose Stereo 2ch, Quad 4ch or Octo 8ch.';if(active==='granular'&&!['mix','0','1'].includes($('grain-channel').value))return 'Choose Mono mix, Left or Right.';if(active==='oscillator'&&spec.settings.soundMode==='resynthesis'&&!spec.settings.analysisResult)return 'Analyzing current input…';return '';}
 let blockedWarning = '';
 function refreshWarnings(){
@@ -422,16 +456,16 @@ function hasPendingProcessing(){
   ? processingSignature(active,currentSpec(),bridge.snapshot())!==entrySignature
   : dirty);
 }
-function holdsCommittedOutput(){
+function holdsCommittedOutput(processing){
  return ready&&!session.reopened&&session.committedLab===active&&!sourceInputChanged()
-  &&processingSignature(active,currentSpec(),currentBridge().snapshot())===entrySignature;
+  &&(processing??processingSignature(active,currentSpec(),currentBridge().snapshot()))===entrySignature;
 }
-function bypassesLab(){
- return holdsCommittedOutput()||Boolean(ready&&session.reopened?.recipe.bypassLab&&!sourceInputChanged()
-  &&processingSignature(active,currentSpec(),currentBridge().snapshot())===entrySignature);
+function bypassesLab(processing){
+ return holdsCommittedOutput(processing)||Boolean(ready&&session.reopened?.recipe.bypassLab&&!sourceInputChanged()
+  &&(processing??processingSignature(active,currentSpec(),currentBridge().snapshot()))===entrySignature);
 }
-function usesSavedOutput(changed=dirty){
- if(holdsCommittedOutput())return true;
+function usesSavedOutput(changed=dirty,processing){
+ if(holdsCommittedOutput(processing))return true;
  return !changed&&!!session.reopened;
 }
 function usesWorkingAudio(){
@@ -440,15 +474,27 @@ function usesWorkingAudio(){
 }
 function auditionPlan(spec=currentSpec()){
  const processing=processingSignature(active,spec,currentBridge().snapshot());
+ const plan=planForProcessing(processing);
+ const bankLevelMatching=active==='timbre'&&!plan.saved&&!plan.inputOnly&&spec.settings.bankLevelMatching===true;
+ return {...plan,bankLevelMatching};
+}
+function planForProcessing(processing){
  const gainDb=outputGain.valueAsNumber;
  const changed=processing!==entrySignature||gainDb!==entryOutputGain()||reopenedInputChanged();
- const committed=holdsCommittedOutput();
- const inputOnly=bypassesLab();
- const saved=usesSavedOutput(changed)?session.current:null;
- const direct=!session.reopened&&active==='audio'&&!changed
-  &&processing===records.get('audio').neutralSignature&&gainDb===0?session.working.packet:null;
- const bankLevelMatching=active==='timbre'&&!saved&&!inputOnly&&spec.settings.bankLevelMatching===true;
- return {bankLevelMatching,key:(committed?'committed|':saved?'saved|':direct?'direct|':inputOnly?'input|':'rendered|')+processing,direct,saved,gainDb,committed,inputOnly};
+ const committed=holdsCommittedOutput(processing);
+ const inputOnly=bypassesLab(processing);
+ const saved=usesSavedOutput(changed,processing)?session.current:null;
+ // Gain alone must not switch neutral Audio into the transform renderer.
+ const direct=!saved&&!inputOnly&&active==='audio'&&processing===records.get('audio').neutralSignature
+  ?session.working.packet:null;
+ return {key:(committed?'committed|':saved?'saved|':direct?'direct|':inputOnly?'input|':'rendered|')+processing,direct,saved,gainDb,committed,inputOnly};
+}
+// The paused waveform and clock must follow the same render as Play and WAV.
+// Use the last synchronized settings here so UI ticks never clone the entire editor.
+function currentPreview(){
+ if(!ready||!auditionCache||auditionCache.working!==session.working||auditionCache.lab!==active)return null;
+ const processing=records.get(active).processingSignature;
+ return auditionCache.key===planForProcessing(processing).key?auditionCache:null;
 }
 function matchingOutput(spec){
  if(!auditionCache||auditionCache.bypass&&!auditionCache.inputOnly)return null;
@@ -476,12 +522,12 @@ async function prepareAudition({live=false}={}){
    let result;
    if(saved||direct||inputOnly){
     // Raw input needs its standard edges. A saved stage already has its own.
-    const fade=direct&&(!direct.rendered||working.editState!==session.editBase.editState);
+    const fade=!!direct&&session.directFade;
     const directOutput=await session.prepareDirectOutput(saved?.packet||direct||working.packet,fade,controller.signal);
     const exportPacket=saved?.exportPacket||inputOnly&&session.reopened?.recipe.exportPacket||undefined;
     if(exportPacket)directOutput.peak=await session.prepareDirectOutput(exportPacket,false,controller.signal).then(output=>output.peak);
     const gainReference=saved&&session.reopened?saved.outputGain:null;
-    result={...directOutput,exportPacket,bypass:!!saved||!!direct,gainDb:committed?0:gainDb,gainReference,inputOnly};
+    result={...directOutput,exportPacket,bypass:!!saved||!!direct,gainDb:committed||direct?0:gainDb,gainReference,inputOnly};
    }else{
     paintStatus(live?'Updating playback…':'Preparing output…',true);
     await currentBridge().prepareOutput?.();
@@ -516,7 +562,7 @@ async function leaveLab(transition,{captureSource=false}={}){
   // Read the final values even if the Lab's change notification is still queued.
   const outputGainDb=outputGain.valueAsNumber,pendingProcessing=hasPendingProcessing();
   const saveStage=pendingProcessing||captureSource&&sourceInputChanged();
-  const directSource=!pendingProcessing&&saveStage&&usesWorkingAudio()&&!!auditionPlan().direct;
+  const directSource=saveStage&&ready&&!!auditionPlan().direct;
   const bypassLab=bypassesLab();
   if(saveStage){
    const blocked=eligibility();if(blocked){showError(new Error(blocked));return false;}
@@ -537,7 +583,7 @@ async function switchLab(lab){
  return leaveLab(async(from,spec,outputGainDb,directSource,bypassLab)=>{
   if(!ready)return false;
   const moved=await session.handoff(from,spec,workspace,lab,
-   (candidate,valid,signal)=>prepareTarget(lab,candidate,valid,signal),{outputGainDb,prepared:spec?matchingOutput(spec):null,bypassLab});
+   (candidate,valid,signal)=>prepareTarget(lab,candidate,valid,signal),{outputGainDb,prepared:spec?matchingOutput(spec):null,directSource,bypassLab});
   if(moved&&!spec&&active!==lab){
    workspace=structuredClone(session.editorWorkspace);
    active=lab;entrySignature=null;auditionCache=null;outputPosition=0;lastClock=null;
@@ -716,15 +762,15 @@ function updateTransport(){
  panels.updateInspector(ready?records.get(active)?.frame.contentDocument:null,title(active),ready);
  let output=null,gain=1;
  if(ready&&!session.job&&!switching){
-  const rendered=auditionCache?.exportPacket||auditionCache?.packet;
+  const preview=currentPreview();
+  const rendered=preview?.exportPacket||preview?.packet;
   if((state.playing||transport.pausing)&&player.output?.working===session.working&&player.output.lab===active){
    output=player.output;
    gain=player.gain;
-  }else if(auditionCache?.working===session.working&&auditionCache.lab===active
-   &&rendered?.channels.length===selectedWavChannels){
-   output=auditionCache;
+  }else if(preview&&rendered.channels.length===selectedWavChannels){
+   output=preview;
    gain=playbackGain(output);
-  }else if(usesSavedOutput()){
+  }else if(usesSavedOutput()&&outputGain.valueAsNumber===entryOutputGain()){
    // The stored samples already include the stage's applied gain.
    output=session.current;
   }

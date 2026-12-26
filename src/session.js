@@ -46,8 +46,8 @@ export class HubSession{
   this.limitFailure=outputFailure&&this.error===error.message?{message:error.message,working:this.working}:null;
  }
  async validate(p,input=false,{checkSamples=true}={}){if(!p||!p.channels?.length||p.channels.length>8||p.sampleRate!==48000)throw new Error('CurveLab requires 48 kHz audio, 1–8 channels.');const n=p.channels[0].length;if(p.channels.some(c=>!(c instanceof Float32Array)||c.length!==n))throw new Error('Invalid channel data');if(n/48000>(input?180:660))throw new Error('Duration exceeds this CurveLab review build limit.');if(checkSamples)for(const c of p.channels)for(let i=0;i<n;i++)if(!Number.isFinite(c[i]))throw new Error('Invalid audio sample; previous input retained');}
- capacity(node,deleted=[],edits=[],reservedAudioBytes=0){
-  const stages=[...this.nodes,...deleted.map(record=>record.stage)];if(node)stages.push(node);
+ capacity(node,deleted=[],edits=[],reservedAudioBytes=0,nodes=this.nodes){
+  const stages=[...nodes,...deleted.map(record=>record.stage)];if(node)stages.push(node);
   const buffers=new Set();
   for(const n of [...stages,...edits]){
    for(const source of [n,n.recipe]){
@@ -78,12 +78,22 @@ export class HubSession{
  }
  make(packet,label,parentId,workspace={}){const p=copy(packet);return {id:'stage-'+(++this.serial),label,parentId,packet:p,workspace:clone(workspace),selection:null,kind:'input',editState:p.channels.length===2&&p.channels[0].length?initialEdit(...p.channels,p.sampleRate):null};}
  publish(n){
-  this.capacity(n);
+  let retained=this.nodes;
+  if(!n.parentId){
+   // A replaced source is unreachable unless a live or undoable stage needs it.
+   const parents=new Set(this.nodes.map(stage=>stage.parentId));
+   for(const {stage} of this.deletedStages)parents.add(stage.parentId);
+   retained=this.nodes.filter(stage=>stage.parentId||parents.has(stage.id));
+  }
+  // Reject the incoming file before releasing any part of the current session.
+  this.capacity(n,[],[],0,retained);
+  this.nodes=retained;
   // Undo entries share the existing history budget. Evict oldest entries when necessary.
   while(this.deletedStages.length){
    try{this.capacity(n,this.deletedStages);break;}
    catch{this.deletedStages.shift();}
   }
+  n.order=this.serial;
   if(n.parentId)n.number=++this.stageNumber;
   this.nodes.push(n);this.resetWorking(n);this.preview=null;this.revision++;}
  get editBase(){return this.reopened?.recipe||this.current;}
@@ -99,6 +109,8 @@ export class HubSession{
  resetWorking(n,reopen=false){
   this.committedLab=null;
   this.current=n;
+  // A source has no processing recipe. Its last draft belongs to the saved branch.
+  if(reopen&&!n.parentId)n.workspace={active:'audio',byLab:{},grainChannel:'mix'};
   const recipe=reopen?n.recipe:null;
   this.reopened=recipe?{recipe,workspace:clone(recipe.workspace)}:null;
   const {packet,editState}=this.editBase;
@@ -116,7 +128,7 @@ export class HubSession{
   if(this.job||!stage?.parentId)return false;
   const parent=this.nodes.find(node=>node.id===stage.parentId);
   if(!parent)return false;
-  const record={stage,index:this.nodes.indexOf(stage),children:[]};
+  const record={stage,children:[]};
   for(const child of this.nodes){
    if(child.parentId!==id)continue;
    record.children.push({child,labProvenance:child.labProvenance});
@@ -126,7 +138,7 @@ export class HubSession{
   if(redo)this.stageDeletionRedo.pop();
   else this.stageDeletionRedo=[];
   this.deletedStages.push(record);
-  this.nodes.splice(record.index,1);
+  this.nodes.splice(this.nodes.indexOf(stage),1);
   if(this.current===stage)return this.restore(parent.id);
   this.emit();
   return true;
@@ -137,8 +149,10 @@ export class HubSession{
  }
  undoStageDeletion(){
   if(this.job||!this.deletedStages.length)return false;
-  const {stage,index,children}=this.deletedStages.pop();
-  this.nodes.splice(index,0,stage);
+  const {stage,children}=this.deletedStages.pop();
+  // Replacing an unused source can shift indices between Delete and Undo.
+  const next=this.nodes.findIndex(node=>node.order>stage.order);
+  this.nodes.splice(next<0?this.nodes.length:next,0,stage);
   for(const {child,labProvenance} of children){
    child.parentId=stage.id;
    child.labProvenance=labProvenance;
@@ -203,6 +217,9 @@ export class HubSession{
  async prepareOutput(lab,input,spec,outputGainDb,signal,onProgress=()=>{}){
   const base=await this.prepareOutputBase(lab,input,spec,signal,onProgress);
   return this.finishOutput(base,outputGainDb,signal);
+ }
+ get directFade(){
+  return !this.working.packet.rendered||this.working.editState!==this.editBase.editState||!!this.reopened?.recipe.directFade;
  }
  async prepareDirectOutput(input,fade,signal){
   signal.throwIfAborted();
@@ -280,12 +297,19 @@ export class HubSession{
     };
     output=await this.finishOutput(base,outputGainDb,controller.signal,{preserve:true});
    }else if(directSource){
-    if(lab!=='audio'||reopened||outputGainDb!==0)throw new Error('Invalid source-only handoff');
+    if(lab!=='audio')throw new Error('Invalid source-only handoff');
     this.capacity({recipe:working},[],[],working.packet.channels[0].length*2*Float32Array.BYTES_PER_ELEMENT);
-    const direct=await this.prepareDirectOutput(working.packet,!working.packet.rendered||working.editState!==this.editBase.editState,controller.signal);
-    const peakDb=direct.peak>0?20*Math.log10(direct.peak):null;
-    // Preserve the neutral Audio preview exactly, including its existing boundary fade.
-    output={packet:{...direct.packet,rendered:true},outputGain:{requestedGainDb:0,inputPeakDb:peakDb,gainDb:0,outputPeakDb:peakDb,limited:false,skipped:false}};
+    const fade=this.directFade;
+    const direct=await this.prepareDirectOutput(working.packet,fade,controller.signal);
+    if(outputGainDb!==0){
+     // Fading already copied the samples. Otherwise protect the shared source.
+     output=await this.finishOutput(direct,outputGainDb,controller.signal,{preserve:!fade});
+    }else{
+     // Neutral Audio passes through unchanged, including its existing boundaries.
+     const peakDb=direct.peak>0?20*Math.log10(direct.peak):null;
+     output={packet:direct.packet,outputGain:{requestedGainDb:0,inputPeakDb:peakDb,gainDb:0,outputPeakDb:peakDb,limited:false,skipped:false}};
+    }
+    output.packet={...output.packet,rendered:true};
    }else output=prepared
     ? await this.finishOutput(prepared,outputGainDb,controller.signal,{preserve:true})
     : await this.prepareOutput(lab,working.packet,spec,outputGainDb,controller.signal,(progress,status)=>{
@@ -303,6 +327,7 @@ export class HubSession{
    candidate.renderSpec={lab,spec:clone(spec)};
    // The working input is immutable here. Keep it even if its parent is deleted.
    candidate.recipe={packet:working.packet,editState:working.editState,workspace:recipeWorkspace,outputGainDb,inputLabel};
+   if(directSource)candidate.recipe.directFade=this.directFade;
    if(bypassLab){
     candidate.recipe.bypassLab=true;
     if(bypassExport)candidate.recipe.exportPacket=bypassExport;
