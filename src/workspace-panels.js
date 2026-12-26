@@ -9,17 +9,17 @@ const inspectorDetails = {
   Oscillator: [['Analysis source', '#resynthesisSource'], ['Modulation frequency', '#modulationFrequencyInfo'], ['Modulation amount', '#modulationAmountInfo']]
 };
 
-export function connectWorkspacePanels({layout, refresh}) {
+export function connectWorkspacePanels({layout, refresh, prepareResult}) {
   const inputFold = $('input-fold');
   const chainFold = $('chain-fold');
   const resultFold = $('result-fold');
   const resultWave = $('result-wave');
+  const previewButton = $('result-preview');
   const inspectorToggle = $('inspect-toggle');
   const inspector = $('inspector');
   const canvas = $('output-wave');
   const context = canvas.getContext('2d');
-  const wideLayout = matchMedia('(min-width: 900px) and (min-height: 720px)');
-  let resultPreference;
+  let resultOpen = true;
   let chainOpen = true;
   let result, envelope, envelopePacket, pendingPacket;
   let visibleGain = 1;
@@ -112,22 +112,26 @@ export function connectWorkspacePanels({layout, refresh}) {
     }));
   }
 
-  function updateResult(next, seconds, gain) {
-    const packet = next?.packet;
-    const duration = packet ? packet.channels[0].length / packet.sampleRate : 0;
-    if (result?.packet !== packet) {
+  function updateResult(next, seconds, gain, {canPrepare, preparing}) {
+    const packet = next?.exportPacket || next?.packet;
+    if (result !== packet) {
+      result = packet;
       envelope = envelopePacket = pendingPacket = null;
-      result = next;
-      queuePaint();
-    } else result = next;
+      if (packet) {
+        canvas.style.setProperty('--output-wave-height', Math.max(84, 24 + 16 * packet.channels.length) + 'px');
+        canvas.setAttribute('aria-label', `${packet.channels.length}-channel output waveform`);
+      }
+    }
     const metadata = $('result-meta');
+    const duration = packet ? packet.channels[0].length / packet.sampleRate : 0;
     const label = packet
-      ? `Stereo preview · ${packet.sampleRate / 1000} kHz · ${duration.toFixed(2)} s${next.exportPacket ? ` · WAV ${next.exportPacket.channels.length} ch` : ''}`
-      : 'Play to view the output';
+      ? `WAV ${packet.channels.length} ch · ${packet.sampleRate / 1000} kHz · ${duration.toFixed(2)} s${packet.channels.length > 2 ? ' · Stereo preview' : ''}`
+      : preparing ? 'Preparing waveform…' : 'No output yet';
     if (metadata.textContent !== label) metadata.textContent = label;
+    previewButton.hidden = !!packet || !canPrepare || preparing;
     const wasVisible = !resultWave.hidden;
     resultFold.disabled = !packet;
-    resultWave.hidden = !packet || !(resultPreference ?? wideLayout.matches);
+    resultWave.hidden = !packet || !resultOpen;
     resultFold.setAttribute('aria-expanded', String(!resultWave.hidden));
     if (wasVisible !== !resultWave.hidden) layout();
     if (resultWave.hidden || document.hidden) return;
@@ -138,15 +142,23 @@ export function connectWorkspacePanels({layout, refresh}) {
     updateCursor(duration);
   }
   resultFold.onclick = () => {
-    resultPreference = resultWave.hidden;
+    resultOpen = resultWave.hidden;
     refresh();
   };
-  wideLayout.addEventListener('change', refresh);
+  previewButton.onclick = async () => {
+    resultOpen = true;
+    const restoreFocus = document.activeElement === previewButton;
+    await prepareResult();
+    if (!resultWave.hidden) {
+      if (restoreFocus && document.activeElement === document.body) resultFold.focus({preventScroll: true});
+      requestAnimationFrame(() => resultWave.scrollIntoView({block: 'nearest'}));
+    }
+  };
 
   async function summarize(packet) {
     pendingPacket = packet;
     const count = Math.min(1024, packet.channels[0].length);
-    const lanes = packet.channels.slice(0, 2).map(() => new Float32Array(count * 2));
+    const lanes = packet.channels.map(() => new Float32Array(count * 2));
     for (let i = 0; i < count; i++) {
       for (const [index, lane] of lanes.entries()) {
         const samples = packet.channels[index];
@@ -161,7 +173,7 @@ export function connectWorkspacePanels({layout, refresh}) {
         lane[2 * i] = low;
         lane[2 * i + 1] = high;
       }
-      if (i % 16 === 15 && packet.channels[0].length > 480000) {
+      if (i % 16 === 15 && packet.channels[0].length * packet.channels.length > 960000) {
         await new Promise(resolve => setTimeout(resolve, 0));
         if (pendingPacket !== packet) return;
         if (resultWave.hidden || document.hidden) {
@@ -182,7 +194,7 @@ export function connectWorkspacePanels({layout, refresh}) {
     cursor.hidden = !envelope;
     if (!envelope) return;
     const progress = Math.max(0, Math.min(1, cursorSeconds / duration || 0));
-    cursor.style.setProperty('--output-offset', `calc(${progress * 100}% + ${32 - 40 * progress}px)`);
+    cursor.style.setProperty('--output-progress', String(progress));
   }
 
   function queuePaint() {
@@ -193,9 +205,12 @@ export function connectWorkspacePanels({layout, refresh}) {
     if (resultWave.hidden || document.hidden || !context || !result) return;
     const {width, height} = canvas.getBoundingClientRect();
     const scale = Math.min(devicePixelRatio || 1, 2);
-    const left = 32, right = Math.max(left + 1, width - 8), bottom = height - 22;
+    const style = getComputedStyle(resultWave);
+    const left = parseFloat(style.getPropertyValue('--output-axis-start'));
+    const insetEnd = parseFloat(style.getPropertyValue('--output-axis-end'));
+    const right = Math.max(left + 1, width - insetEnd), bottom = height - 22;
     const span = right - left;
-    const {packet} = result;
+    const packet = result;
     const duration = packet.channels[0].length / packet.sampleRate;
     canvas.width = Math.max(1, Math.round(width * scale));
     canvas.height = Math.max(1, Math.round(height * scale));
@@ -213,12 +228,13 @@ export function connectWorkspacePanels({layout, refresh}) {
       context.textAlign = i === 0 ? 'left' : i === ticks ? 'right' : 'center';
       context.fillText(`${(duration * i / ticks).toFixed(2)} s`, x, height - 6);
     }
-    context.textAlign = 'left';
-    for (let ch = 0; ch < 2; ch++) {
-      const middle = bottom * (ch + .5) / 2;
-      const level = bottom * .23;
+    context.textAlign = 'right';
+    const laneHeight = bottom / packet.channels.length;
+    for (let ch = 0; ch < packet.channels.length; ch++) {
+      const middle = laneHeight * (ch + .5);
+      const level = laneHeight * .46;
       context.fillStyle = '#b7c4d0';
-      context.fillText(ch ? 'R' : 'L', 7, middle + 4);
+      context.fillText(packet.channels.length === 2 ? 'LR'[ch] : String(ch + 1), left - 12, middle + 4);
       context.strokeStyle = '#425260';
       context.beginPath();
       context.moveTo(left, middle);

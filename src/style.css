@@ -62,7 +62,7 @@ main>.status-line{flex:0 0 auto;max-height:6em;overflow:auto;min-width:0}
 :is(#seek,#output-gain):disabled{opacity:.45;cursor:default}
 @media(pointer:coarse){.workspace-transport{--transport-hit-height:44px}#seek,#output-gain{height:44px}}
 @media(forced-colors:active){:is(#seek,#output-gain){appearance:auto;-webkit-appearance:auto}}
-main>.status-line{padding-inline:calc(var(--hub-rail-safe) + var(--hub-scrollbar-inset,0px))}
+main>.status-line{padding-top:4px;padding-inline:calc(var(--hub-rail-safe) + var(--hub-scrollbar-inset,0px))}
 @media(pointer:coarse){:root{--hub-rail-safe:12px}}
 /* Laptop-height desktop density; retain coarse-pointer target sizes. */
 @media(pointer:fine){

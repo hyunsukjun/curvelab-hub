@@ -4,7 +4,7 @@ import {createControlHelp} from './control-help.js?v=hub-bank-first-point1';
 import {tooltipLanguage} from './tooltip-language.js?v=hub-bank-first-point1';
 import {labTooltipCopy} from './lab-tooltip-copy.js?v=hub-bank-first-point1';
 import {renderSavedHistory, refreshSavedHistoryTitles} from './history-ui.js?v=mac-shell1';
-import {connectWorkspacePanels} from './workspace-panels.js?v=mac-inspector1';
+import {connectWorkspacePanels} from './workspace-panels.js?v=output-layout1';
 import {connectOutputMeter} from './output-meter-ui.js?v=mac-shell1';
 import {granularSourceMode} from './granular-source.js';
 import {NativeTransport} from './native-transport.js';
@@ -61,7 +61,7 @@ const records=new Map();const session=new HubSession(renderJob,render);
 const currentBridge=()=>ready?records.get(active)?.frame.contentWindow.hubBridge:null;
 const transport=new NativeTransport({bridge:()=>auditionBridge,blocked:()=>session.job?'Processing…':eligibility(),changed:()=>{renderControls();updateTransport();},error:error=>{if(error.name!=='AbortError')showError(error);}});
 const player=new PCMPlayer(updateTransport);
-const panels=connectWorkspacePanels({layout:fitEditor,refresh:updateTransport});
+const panels=connectWorkspacePanels({layout:fitEditor,refresh:updateTransport,prepareResult:previewOutput});
 let auditionRequest=null,auditionCache=null,outputPosition=0,lastClock=null,transportSerial=0,transportStop=Promise.resolve();
 let liveTimer=0,liveUpdating=false,liveDirty=false;
 const auditionBridge={
@@ -328,23 +328,24 @@ function layoutEditors(){
  if(active==='timbre'||active==='space')alignLabParameters(active,doc);
  // Measure the Lab's minimum content, never its previous expanded height.
  doc.documentElement.style.setProperty('--hub-curve-height','170px');
- const scroll=rec.frame.contentWindow.scrollY,rect=canvas.getBoundingClientRect(),top=rect.top+scroll,chain=doc.querySelector('#chainDiagram');
- let below=(chain?.getBoundingClientRect().height||0)+12;
+ const scroll=rec.frame.contentWindow.scrollY,rect=canvas.getBoundingClientRect();
+ const root=doc.querySelector('.app').getBoundingClientRect();
  const spatial=doc.querySelector('.spatialPanel')?.getBoundingClientRect();
- if(spatial&&spatial.top>=rect.bottom-1)below+=Math.max(0,spatial.bottom-rect.bottom);
- const minimum=Math.ceil(Math.max(300,top+170+below,spatial?spatial.bottom+scroll+12:0));
- const wave=$('wave'),wrap=$('lab-frame-wrap');
- document.querySelector('main').style.setProperty('--hub-scrollbar-inset',Math.max(0,($('workspace-scroll').offsetWidth-$('workspace-scroll').clientWidth)/2)+'px');
+ const minimum=Math.ceil(Math.max(root.bottom,rect.bottom,spatial?.bottom??0)+scroll);
+ const beside=spatial&&spatial.left>=rect.right-1&&spatial.top<rect.bottom;
+ const wave=$('wave'),wrap=$('lab-frame-wrap'),workspaceScroll=$('workspace-scroll');
+ document.querySelector('main').style.setProperty('--hub-scrollbar-inset',Math.max(0,(workspaceScroll.offsetWidth-workspaceScroll.clientWidth)/2)+'px');
  const inputVisible=!$('input-body').hidden;
  const overhead=$('workspace-content').getBoundingClientRect().height-wave.getBoundingClientRect().height-wrap.getBoundingClientRect().height;
- editorBudget=Math.max((inputVisible?100:0)+minimum,Math.floor($('workspace-scroll').clientHeight-overhead));
+ editorBudget=Math.max((inputVisible?100:0)+minimum,Math.floor(workspaceScroll.clientHeight-overhead));
  if(inputVisible)waveHeight=Math.max(100,Math.min(editorBudget-minimum,Math.round(editorBudget*editorRatio)));
  frameHeight=editorBudget-(inputVisible?waveHeight:0);
- if(wave.style.height!==waveHeight+'px')wave.style.height=waveHeight+'px';
  if(wrap.style.height!==frameHeight+'px')wrap.style.height=frameHeight+'px';
- if(wrap.style.minHeight!==minimum+'px')wrap.style.minHeight=minimum+'px';
- const curveHeight=spatial?frameHeight-top-below:frameHeight-minimum+170;
- doc.documentElement.style.setProperty('--hub-curve-height',Math.max(170,curveHeight)+'px');
+ if(wave.style.height!==waveHeight+'px')wave.style.height=waveHeight+'px';
+ // When Spatial View is beside the curve, the plot can fill its share of the same row.
+ const sideSpace=beside?Math.max(0,spatial.bottom-rect.bottom):0;
+ const curveHeight=170+frameHeight-minimum+sideSpace;
+ doc.documentElement.style.setProperty('--hub-curve-height',curveHeight+'px');
  rec.frame.contentWindow.hubBridge.resize();
  const split=$('split');split.setAttribute('aria-valuemin','100');split.setAttribute('aria-valuemax',String(editorBudget-minimum));split.setAttribute('aria-valuenow',String(waveHeight));split.setAttribute('aria-valuetext',`Source ${waveHeight} pixels; Lab ${frameHeight} pixels`);
  draw();
@@ -719,7 +720,15 @@ function updateTransport(){
   else if(auditionCache?.working===session.working&&auditionCache.lab===active)output=auditionCache;
   else if(usesSavedOutput())output={packet:session.current.packet,exportPacket:session.current.exportPacket,bypass:true,gainDb:0};
  }
- panels.updateResult(output,state.seconds,state.playing&&output===player.output?player.gain:playbackGain(output));
+ const canPrepare=ready&&!controlBlocked&&!session.job&&!assetLoading&&!switching;
+ panels.updateResult(output,state.seconds,state.playing&&output===player.output?player.gain:playbackGain(output),
+  {canPrepare,preparing:canPrepare&&!!auditionRequest});
+}
+async function previewOutput(){
+ if(!ready||controlBlocked||session.job||assetLoading||switching)return;
+ try{await prepareAudition();}
+ catch(error){if(error.name!=='AbortError')showError(error);}
+ finally{updateTransport();}
 }
 connectOutputMeter($('output-meter'),()=>ready&&!session.job?auditionBridge:null);
 setInterval(updateTransport,100);
@@ -854,7 +863,7 @@ tooltipLanguage.subscribe(() => {
 });
 connectHubHelp($('hub-info'),$('hub-info-button'), code => void tooltipLanguage.select(code));
 
-function paintStatus(message,busy=false){const text=message==='Input ready'||(session.error && message?.includes(session.error))?'':message;$('status').textContent=text;$('status').closest('.status-line').hidden=!text&&!busy;}
+function paintStatus(message,busy=false){const text=['Input ready','Settings updated'].includes(message)||(session.error && message?.includes(session.error))?'':message;$('status').textContent=text;$('status').closest('.status-line').hidden=!text&&!busy;}
 
 function undoStageDeletion(){
  if(!ready||sourceUI.busy||assetLoading||currentBridge()?.busy?.()||session.job||!session.deletedStages.length)return;
