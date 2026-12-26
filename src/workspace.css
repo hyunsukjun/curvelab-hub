@@ -116,6 +116,15 @@ body > main {
   transform: none;
 }
 .source > .bar > .actions { flex: 0 0 auto; justify-content: flex-start; }
+.source > .bar > #granular-route {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-end: 6px;
+  white-space: nowrap;
+  color: #b3c0cd;
+  font-size: 12px;
+}
 .source-file-meta h2,
 #chain-caption,
 #result-caption { color: var(--section-accent); font-weight: 650; }

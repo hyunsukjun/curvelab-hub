@@ -77,3 +77,57 @@ body[data-hub-lab="oscillator"] .editor .controlBand {
     grid-template-columns: minmax(0, 1fr) var(--hub-spatial-size) !important;
   }
 }
+
+/* Use the embedded editor's width, which already excludes the Inspector.
+   Retain the existing source, curve and output canvas dimensions. */
+@media (pointer: fine) and (min-width: 580px) and (max-width: 1199px) {
+  body[data-hub-lab="granular"][data-hub-density="compact"] {
+    & .editor #durationPanel { margin-block: 0 !important; }
+    & .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    & .modeButtons { display: contents; }
+    & .curveActions { margin-inline-start: auto; padding-inline-start: 0; border: 0; }
+  }
+}
+
+/* Give all six parameters and the channel menu a full row. The duration
+   slider still has at least 360px before the time and reset controls. */
+@media (pointer: fine) and (min-width: 750px) and (max-width: 1199px) {
+  body[data-hub-lab="granular"][data-hub-density="compact"] .editor {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 18px;
+    --hub-inline-controls: 1;
+    & > .legend { grid-area: 1 / 1 / 2 / -1; }
+    & .modeButtons { display: flex; flex-wrap: wrap; }
+    & > #durationPanel { grid-area: 2 / 1; }
+    & .curveActions { grid-area: 2 / 2; align-self: center; }
+    & > .curveStack { grid-area: 3 / 1 / 4 / -1; }
+  }
+}
+
+/* Keep the source controls in two wrapping rows, with optional ratios below. */
+@media (pointer: fine) and (min-width: 580px) {
+  body[data-hub-lab="oscillator"][data-hub-density="compact"] .editor {
+    & .compactField:has(#trackedWaveform) { grid-template-columns: auto 88px; }
+    & .compactField:has(#trackedModulation) { grid-template-columns: auto 76px; }
+    & .resynthesisCount { grid-template-columns: auto 72px; }
+    & > #durationPanel { margin-block: 0 !important; }
+    & :is(#trackedWaveform, #trackedModulation, #partialCountSelect) { width: 100%; min-width: 0; }
+  }
+}
+@media (pointer: fine) and (min-width: 650px) {
+  body[data-hub-lab="oscillator"][data-hub-density="compact"] .editor:has(> .resynthesisActive > #resynthesisControls:not([hidden])) {
+    --hub-inline-controls: 1;
+    & .sourceBand { justify-content: flex-start; column-gap: 14px; }
+    & .curveActions { margin-inline-start: auto; }
+
+    /* With the Inspector open keep both ratio controls on the same line
+       when they fit. The fields can still wrap with larger text. */
+    @media (max-width: 732px) {
+      & .sourceBand, & #resynthesisControls { column-gap: 8px; }
+      & .compactField { column-gap: 4px; }
+      & #trackedMultipliersField { grid-template-columns: auto 100px; }
+      & #trackedMultipliers { width: 100%; min-width: 0; }
+      & .compactField:has(#trackedModulation) { grid-template-columns: auto 64px; }
+    }
+  }
+}

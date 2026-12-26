@@ -246,7 +246,7 @@ function refreshDraft(){
 function styleLabWorkspace(frame){
  const stylesheet=frame.contentDocument.createElement('link');
  stylesheet.rel='stylesheet';
- stylesheet.href=new URL('./workspace-lab.css?v=compact-layout1',import.meta.url).href;
+ stylesheet.href=new URL('./workspace-lab.css?v=compact-labs1',import.meta.url).href;
  stylesheet.onload=()=>{if(!frame.hidden)fitEditor();};
  frame.contentDocument.head.append(stylesheet);
 }
@@ -324,12 +324,41 @@ function alignLabParameters(lab, doc){
  const offset=indent+'px';
  if(controls.style.getPropertyValue('--hub-parameter-indent')!==offset)controls.style.setProperty('--hub-parameter-indent',offset);
 }
+// Move existing controls only when the row changes, keeping Tab order and focus.
+function moveControl(control,parent,before=null){
+ if(control.parentElement===parent)return;
+ if(parent.moveBefore){parent.moveBefore(control,before);return;}
+ const focused=control.ownerDocument.activeElement;
+ parent.insertBefore(control,before);
+ if(control.contains(focused))focused.focus({preventScroll:true});
+}
+function placeLabControls(lab,doc){
+ const editor=doc.querySelector('.editor');
+ const inline=doc.defaultView.getComputedStyle(editor).getPropertyValue('--hub-inline-controls').trim()==='1';
+ if(lab==='granular'){
+  // Reserve 300px for Input and Original, 170px for Grain source and 50px for gaps.
+  const tools=$('input-actions'),bar=tools.parentElement;
+  const fits=bar.clientWidth-tools.offsetWidth>=520&&matchMedia('(pointer: fine)').matches;
+  const anchor=fits?tools:$('open-ir');
+  moveControl($('granular-route'),anchor.parentElement,anchor);
+  moveControl(editor.querySelector('.curveActions'),inline?editor:editor.querySelector('.legend'),
+   inline?doc.getElementById('durationPanel').nextElementSibling:null);
+ }else{
+  const fields=doc.getElementById('resynthesisControls'),top=editor.querySelector('.sourceBand');
+  const actions=top.querySelector('.curveActions');
+  moveControl(doc.getElementById('trackedWaveform').closest('label'),inline?top:fields,
+   inline?actions:doc.getElementById('trackedLayout').closest('label'));
+  moveControl(doc.getElementById('partialCountSelect').closest('label'),inline?top:fields,
+   inline?actions:doc.getElementById('analysisStatus'));
+ }
+}
 function layoutEditors(){
  if(layoutRunning)return;
  const rec=records.get(active);if(!rec?.frame.contentWindow.hubBridge)return;
  layoutRunning=true;
  try{
  const doc=rec.frame.contentDocument;document.body.dataset.hubDensity=doc.body.dataset.hubDensity=innerHeight<1000?'compact':'comfortable';doc.documentElement.style.setProperty('--hub-spatial-size',Math.max(180,Math.min(300,innerHeight-650))+'px');const canvas=doc.querySelector(['audio','timbre','spectral'].includes(active)?'#waveCanvas':'#curveCanvas');if(!canvas)return;
+ if(active==='granular'||active==='oscillator')placeLabControls(active,doc);
  if(active==='timbre'||active==='space')alignLabParameters(active,doc);
  // Measure the Lab's minimum content, never its previous expanded height.
  doc.documentElement.style.setProperty('--hub-curve-height','170px');
@@ -898,6 +927,7 @@ window.addEventListener('blur',cancelResize);
 // Coalesce layout work. Observe only available space and non-canvas chrome;
 // never feed the expanded Lab canvas height back into its own minimum.
 const layoutObserver=new ResizeObserver(fitEditor);
+layoutObserver.observe($('input-actions'));
 for(const element of [$('workspace-scroll'),$('workspace-top'),document.querySelector('.source .bar'),$('overview'),document.querySelector('.edit-controls'),$('edit-help'),$('chain-panel'),$('result-panel'),$('labs'),document.querySelector('.route')])layoutObserver.observe(element);
 new ResizeObserver(draw).observe($('wave'));
 window.addEventListener('resize',fitEditor);
