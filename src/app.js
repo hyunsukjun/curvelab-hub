@@ -4,7 +4,7 @@ import {createControlHelp} from './control-help.js?v=hub-bank-first-point1';
 import {tooltipLanguage} from './tooltip-language.js?v=hub-bank-first-point1';
 import {labTooltipCopy} from './lab-tooltip-copy.js?v=hub-bank-first-point1';
 import {renderSavedHistory, refreshSavedHistoryTitles} from './history-ui.js?v=mac-shell1';
-import {connectWorkspacePanels} from './workspace-panels.js?v=output-layout1';
+import {connectWorkspacePanels} from './workspace-panels.js?v=output-wave-restore1';
 import {connectOutputMeter} from './output-meter-ui.js?v=mac-shell1';
 import {granularSourceMode} from './granular-source.js';
 import {NativeTransport} from './native-transport.js';
@@ -25,7 +25,7 @@ const controlHelp=createControlHelp();
 const outputGain=$('output-gain');
 outputGain.min=String(OUTPUT_GAIN_MIN_DB);
 outputGain.max=String(OUTPUT_GAIN_MAX_DB);
-let outputGainStage=null;
+let outputGainStage=null,selectedWavChannels=2;
 function updateOutputGain(){
  const db=outputGain.valueAsNumber;
  const value=db===0?'0 dB':`${db>0?'+':'−'}${Math.abs(db).toFixed(1)} dB`;
@@ -714,15 +714,23 @@ function updateTransport(){
   draw();
  }
  panels.updateInspector(ready?records.get(active)?.frame.contentDocument:null,title(active),ready);
- let output=null;
+ let output=null,gain=1;
  if(ready&&!session.job&&!switching){
-  if((state.playing||transport.pausing)&&player.output?.working===session.working&&player.output.lab===active)output=player.output;
-  else if(auditionCache?.working===session.working&&auditionCache.lab===active)output=auditionCache;
-  else if(usesSavedOutput())output={packet:session.current.packet,exportPacket:session.current.exportPacket,bypass:true,gainDb:0};
+  const rendered=auditionCache?.exportPacket||auditionCache?.packet;
+  if((state.playing||transport.pausing)&&player.output?.working===session.working&&player.output.lab===active){
+   output=player.output;
+   gain=player.gain;
+  }else if(auditionCache?.working===session.working&&auditionCache.lab===active
+   &&rendered?.channels.length===selectedWavChannels){
+   output=auditionCache;
+   gain=playbackGain(output);
+  }else if(usesSavedOutput()){
+   // The stored samples already include the stage's applied gain.
+   output=session.current;
+  }
  }
  const canPrepare=ready&&!controlBlocked&&!session.job&&!assetLoading&&!switching;
- panels.updateResult(output,state.seconds,state.playing&&output===player.output?player.gain:playbackGain(output),
-  {canPrepare,preparing:canPrepare&&!!auditionRequest});
+ panels.updateResult(output,state.seconds,gain,{canPrepare,preparing:canPrepare&&!!auditionRequest});
 }
 async function previewOutput(){
  if(!ready||controlBlocked||session.job||assetLoading||switching)return;
@@ -853,6 +861,7 @@ function wavChannels(){
 }
 function refreshExportTitle() {
  const channels=wavChannels(),button=$('export');
+ selectedWavChannels=channels;
  $('export-label').textContent=channels>2?`Download WAV · ${channels}ch`:'Download WAV';
  $('export-format').textContent=channels>2?`${channels}ch`:'';
  $('export-format').hidden=channels<=2;

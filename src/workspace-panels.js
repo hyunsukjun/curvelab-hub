@@ -117,6 +117,7 @@ export function connectWorkspacePanels({layout, refresh, prepareResult}) {
     if (result !== packet) {
       result = packet;
       envelope = envelopePacket = pendingPacket = null;
+      context?.clearRect(0, 0, canvas.width, canvas.height);
       if (packet) {
         canvas.style.setProperty('--output-wave-height', Math.max(84, 24 + 16 * packet.channels.length) + 'px');
         canvas.setAttribute('aria-label', `${packet.channels.length}-channel output waveform`);
