@@ -726,7 +726,11 @@ function updateTransport(){
 }
 async function previewOutput(){
  if(!ready||controlBlocked||session.job||assetLoading||switching)return;
- try{await prepareAudition();}
+ try{
+  // Read the visible controls before the queued editor change can invalidate this request.
+  syncLabSettings(records.get(active));
+  await prepareAudition();
+ }
  catch(error){if(error.name!=='AbortError')showError(error);}
  finally{updateTransport();}
 }
