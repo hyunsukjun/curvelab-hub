@@ -5,7 +5,7 @@ export const helpTranslations = {
     language: "帮助语言",
     close: "关闭帮助",
     headings: [
-      "Edit Audio · 源音频波形",
+      "Input · 源音频波形",
       "Lab 曲线编辑器",
       "播放与已保存的音频",
       "处理与历史记录",
@@ -13,7 +13,8 @@ export const helpTranslations = {
     ],
     source: [
       ["单击 / 拖动", "关闭工具时，单击可跳转到对应位置，拖动可选择一段音频。"],
-      ["+ / − / Fit", "将焦点移到 Edit Audio。按 +（或 =）放大，按 − 缩小。点击 Fit 显示完整波形。"],
+      ["Shift + ← / → / Home / End", "关闭编辑工具，将焦点移到波形。Shift + 左／右方向键以当前可见范围的 1% 为步长调整选区。Shift + Home／End 将选区延伸到音频开头或结尾。"],
+      ["+ / − / Fit", "将焦点移到 Input。按 +（或 =）放大，按 − 缩小。点击 Fit 显示完整波形。"],
       ["⌘ / Pencil", "按住 Command 或启用 Pencil 即可编辑音量。单击添加控制点，拖动移动控制点。范围为静音至 +6 dB，控制点之间以直线连接。"],
       ["Eraser / Option + 单击", "删除曲线中间的音量控制点。Windows 上使用 Alt + 单击。音频选区和端点受到保护。"],
       ["Reverse", "倒放整个工作音频，包括当前的音量和淡入淡出效果。选区和缩放不限制处理范围。撤销可还原。"],
@@ -31,9 +32,9 @@ export const helpTranslations = {
       ["Escape", "取消正在进行的成组拖动。"],
       ["Option/Alt + ← / →", "在 Timbre 和 Spectral 中调整当前获得焦点的效果模块的顺序。"],
     ],
-    playback: "焦点位于输入控件、选择控件和帮助之外时，按空格键播放或暂停。切换 Lab 或选择已保存的阶段时，尚未保存的处理结果会作为新阶段添加到 Sound Chain。焦点位于选中的阶段时，按 Delete 可移除该阶段并选中上一阶段。焦点位于历史记录区域时，按 Command+Z 可恢复最近删除的阶段，再按 Shift+Command+Z 可重新删除。播放与后续 Lab 使用同一立体声混音。Space 与 Granular 按所选的 2、4 或 8 声道导出 WAV。已保存的阶段未修改时，会使用该阶段保存的音频。播放期间，Gain 会立即调整音量，曲线修改会在新音频准备就绪后生效。编辑源音频，或在 Granular 或 Oscillator 中更改 Output Duration，会暂停播放。切换 Lab 时会保留对源音频的编辑。",
+    playback: "焦点位于输入控件、选择控件和帮助之外时，按空格键播放或暂停。切换 Lab 或选择已保存的阶段时，尚未保存的处理结果会作为新阶段添加到 Sound Chain。焦点位于选中的阶段时，按 Delete 可移除该阶段并选中上一阶段。焦点位于历史记录区域时，按 Command+Z 可恢复最近删除的阶段，再按 Shift+Command+Z 可重新删除。播放与后续 Lab 使用同一立体声混音。Space 与 Granular 按所选的 2、4 或 8 声道导出 WAV。已保存的阶段未修改时，会使用该阶段保存的音频。播放期间，Gain 会立即调整音量，曲线修改会在新音频准备就绪后生效。编辑源音频，或在 Granular 或 Oscillator 中更改 Output Duration，会暂停播放。切换 Lab 时会保留对源音频的编辑。 在 Windows/Linux 上，请使用 Ctrl+Z 和 Ctrl+Shift+Z。",
     processing: [
-      "波形显示正在编辑的音频。源音频编辑有独立的撤销和重做记录。选择已保存的阶段时，会重新打开该阶段的输入音频和处理设置以供编辑。要还原当前源文件，请在 Edit Audio 中选择 Original。修改已保存的阶段会从相同的输入创建一个新分支，同级分支和后续阶段保持不变。各阶段仍使用原有的输出淡入淡出与保护设置。 选择 Process from Here，即可以当前结果作为新输入，在同一个 Lab 中开始新一轮处理。未保存的修改会先保存，之前的阶段会保留。",
+      "波形显示正在编辑的音频。源音频编辑有独立的撤销和重做记录。选择已保存的阶段时，会重新打开该阶段的输入音频和处理设置以供编辑。要还原当前源文件，请在 Input 中选择 Original。修改已保存的阶段会从相同的输入创建一个新分支，同级分支和后续阶段保持不变。各阶段仍使用原有的输出淡入淡出与保护设置。 选择 Process from Here，即可以当前结果作为新输入，在同一个 Lab 中开始新一轮处理。未保存的修改会先保存，之前的阶段会保留。",
       "历史记录仅保存在内存中，最多 30 个阶段，音频总量最多 256 MiB。关闭或重新加载后，本次会话将丢失。",
     ],
     files: [
@@ -50,7 +51,7 @@ export const helpTranslations = {
     language: "Langue",
     close: "Fermer l’aide",
     headings: [
-      "Edit Audio · Forme d’onde source",
+      "Input · Forme d’onde source",
       "Éditeur de courbes du Lab",
       "Lecture et audio enregistré",
       "Traitement et historique",
@@ -58,7 +59,8 @@ export const helpTranslations = {
     ],
     source: [
       ["Clic / glissement", "Lorsque les outils sont désactivés, cliquez pour déplacer la tête de lecture ou faites glisser pour sélectionner une zone."],
-      ["+ / − / Fit", "Placez le focus dans Edit Audio. Appuyez sur + (ou =) pour zoomer et sur − pour dézoomer. Cliquez sur Fit pour afficher toute la forme d’onde."],
+      ["Shift + ← / → / Home / End", "Placez le focus sur la forme d’onde, outils désactivés. Maj + gauche/droite ajuste la sélection par pas de 1 % de la zone visible. Maj + Début/Fin l’étend au début ou à la fin de l’audio."],
+      ["+ / − / Fit", "Placez le focus dans Input. Appuyez sur + (ou =) pour zoomer et sur − pour dézoomer. Cliquez sur Fit pour afficher toute la forme d’onde."],
       ["⌘ / Pencil", "Maintenez Commande enfoncée ou activez Pencil pour modifier le volume. Cliquez pour ajouter un point et faites-le glisser pour le déplacer. Du silence à +6 dB, avec des segments droits entre les points."],
       ["Eraser / Option + clic", "Supprime un point de volume intermédiaire. Sous Windows, utilisez Alt + clic. Les zones audio et les points d’extrémité sont protégés."],
       ["Reverse", "Inverse le sens de lecture de tout l’audio de travail, y compris le volume et les fondus actuels. La sélection et le zoom ne limitent pas la zone traitée. Annuler rétablit l’audio."],
@@ -76,9 +78,9 @@ export const helpTranslations = {
       ["Échap", "Annule le déplacement de groupe en cours."],
       ["Option/Alt + ← / →", "Dans Timbre et Spectral, déplace le bloc d’effet qui a le focus dans la chaîne."],
     ],
-    playback: "La barre d’espace lance ou met en pause la lecture, sauf dans les champs, les listes de sélection et l’aide. Changer de Lab ou sélectionner une étape enregistrée ajoute le traitement en attente à la Sound Chain. Lorsqu’une étape sélectionnée a le focus, Suppr la retire et sélectionne la précédente. Si le focus est dans l’historique, Commande+Z restaure la dernière étape supprimée et Maj+Commande+Z la supprime à nouveau. La lecture et le Lab suivant utilisent le même mixage stéréo. Space et Granular exportent le WAV au format choisi, sur 2, 4 ou 8 canaux. Une étape enregistrée qui n’a pas été modifiée utilise son audio déjà enregistré. Pendant la lecture, le Gain agit immédiatement et les modifications des courbes prennent effet dès que le nouveau rendu est prêt. Modifier l’audio source ou changer Output Duration dans Granular ou Oscillator met la lecture en pause. Les modifications de l’audio source sont conservées lors du changement de Lab.",
+    playback: "La barre d’espace lance ou met en pause la lecture, sauf dans les champs, les listes de sélection et l’aide. Changer de Lab ou sélectionner une étape enregistrée ajoute le traitement en attente à la Sound Chain. Lorsqu’une étape sélectionnée a le focus, Suppr la retire et sélectionne la précédente. Si le focus est dans l’historique, Commande+Z restaure la dernière étape supprimée et Maj+Commande+Z la supprime à nouveau. La lecture et le Lab suivant utilisent le même mixage stéréo. Space et Granular exportent le WAV au format choisi, sur 2, 4 ou 8 canaux. Une étape enregistrée qui n’a pas été modifiée utilise son audio déjà enregistré. Pendant la lecture, le Gain agit immédiatement et les modifications des courbes prennent effet dès que le nouveau rendu est prêt. Modifier l’audio source ou changer Output Duration dans Granular ou Oscillator met la lecture en pause. Les modifications de l’audio source sont conservées lors du changement de Lab. Sous Windows/Linux, utilisez Ctrl+Z et Ctrl+Maj+Z.",
     processing: [
-      "La forme d’onde affiche l’audio de travail. Les modifications de la source disposent de leurs propres commandes d’annulation et de rétablissement. Sélectionner une étape enregistrée rouvre son audio d’entrée et ses réglages de traitement pour les modifier. Choisissez Original dans Edit Audio pour rétablir la source originale. Modifier une étape enregistrée crée une branche à partir de la même entrée et préserve les branches voisines et les étapes suivantes. Chaque étape conserve ses fondus de sortie et ses protections. Process from Here démarre un nouveau passage dans le même Lab en utilisant le résultat actuel comme nouvelle entrée. Les modifications en attente sont d’abord enregistrées ; les étapes précédentes sont conservées.",
+      "La forme d’onde affiche l’audio de travail. Les modifications de la source disposent de leurs propres commandes d’annulation et de rétablissement. Sélectionner une étape enregistrée rouvre son audio d’entrée et ses réglages de traitement pour les modifier. Choisissez Original dans Input pour rétablir la source originale. Modifier une étape enregistrée crée une branche à partir de la même entrée et préserve les branches voisines et les étapes suivantes. Chaque étape conserve ses fondus de sortie et ses protections. Process from Here démarre un nouveau passage dans le même Lab en utilisant le résultat actuel comme nouvelle entrée. Les modifications en attente sont d’abord enregistrées ; les étapes précédentes sont conservées.",
       "L’historique est conservé en mémoire, dans la limite de 30 étapes et de 256 Mio d’audio. Fermer ou recharger l’application met fin à la session.",
     ],
     files: [
@@ -95,7 +97,7 @@ export const helpTranslations = {
     language: "Sprache",
     close: "Hilfe schließen",
     headings: [
-      "Edit Audio · Wellenform der Quelle",
+      "Input · Wellenform der Quelle",
       "Kurveneditor des Labs",
       "Wiedergabe und gespeichertes Audio",
       "Verarbeitung und Verlauf",
@@ -103,7 +105,8 @@ export const helpTranslations = {
     ],
     source: [
       ["Klicken / Ziehen", "Bei ausgeschalteten Werkzeugen setzt ein Klick die Wiedergabeposition. Durch Ziehen wählen Sie einen Bereich aus."],
-      ["+ / − / Fit", "Setzen Sie den Fokus auf Edit Audio. Mit + (oder =) vergrößern Sie die Ansicht, mit − verkleinern Sie sie. Ein Klick auf Fit zeigt die gesamte Wellenform."],
+      ["Shift + ← / → / Home / End", "Setzen Sie bei ausgeschalteten Bearbeitungswerkzeugen den Fokus auf die Wellenform. Umschalt + Links/Rechts ändert die Auswahl in Schritten von 1 % des sichtbaren Bereichs. Umschalt + Pos1/Ende erweitert sie bis zum Anfang oder Ende der Audiodatei."],
+      ["+ / − / Fit", "Setzen Sie den Fokus auf Input. Mit + (oder =) vergrößern Sie die Ansicht, mit − verkleinern Sie sie. Ein Klick auf Fit zeigt die gesamte Wellenform."],
       ["⌘ / Pencil", "Halten Sie zum Bearbeiten der Lautstärke die Befehlstaste gedrückt oder aktivieren Sie Pencil. Klicken fügt einen Punkt hinzu. Durch Ziehen verschieben Sie ihn. Der Bereich reicht von stumm bis +6 dB. Die Punkte sind durch gerade Linien verbunden."],
       ["Eraser / Wahltaste + Klick", "Löscht einen inneren Lautstärkepunkt. Unter Windows verwenden Sie Alt + Klick. Audiobereiche und Endpunkte sind geschützt."],
       ["Reverse", "Kehrt das gesamte Arbeitsaudio zeitlich um, einschließlich der aktuellen Lautstärke und Fades. Auswahl und Zoom begrenzen den Bereich nicht. Rückgängig stellt das Audio wieder her."],
@@ -121,9 +124,9 @@ export const helpTranslations = {
       ["Esc", "Bricht das laufende Verschieben einer Punktgruppe ab."],
       ["Wahl/Alt + ← / →", "Verschiebt in Timbre und Spectral den fokussierten Effektblock in der Effektkette."],
     ],
-    playback: "Die Leertaste startet oder pausiert die Wiedergabe außerhalb von Eingabefeldern, Auswahllisten und Hilfe. Beim Lab-Wechsel oder beim Auswählen einer gespeicherten Stufe wird die ausstehende Verarbeitung als neue Stufe der Sound Chain gespeichert. Hat eine ausgewählte Stufe den Fokus, löscht die Löschtaste diese Stufe und wählt ihre Vorgängerin aus. Liegt der Fokus im Verlauf, stellt Befehl+Z die zuletzt gelöschte Stufe wieder her. Umschalt+Befehl+Z löscht sie erneut. Wiedergabe und das nächste Lab verwenden dieselbe Stereomischung. Space und Granular exportieren WAV im gewählten Format mit 2, 4 oder 8 Kanälen. Eine unveränderte gespeicherte Stufe verwendet ihr bereits gespeichertes Audio. Während der Wiedergabe wirkt Gain sofort. Kurvenänderungen werden hörbar, sobald das neu berechnete Audio bereit ist. Das Bearbeiten des Quellaudios oder das Ändern von Output Duration in Granular oder Oscillator pausiert die Wiedergabe. Änderungen am Quellaudio bleiben beim Lab-Wechsel erhalten.",
+    playback: "Die Leertaste startet oder pausiert die Wiedergabe außerhalb von Eingabefeldern, Auswahllisten und Hilfe. Beim Lab-Wechsel oder beim Auswählen einer gespeicherten Stufe wird die ausstehende Verarbeitung als neue Stufe der Sound Chain gespeichert. Hat eine ausgewählte Stufe den Fokus, löscht die Löschtaste diese Stufe und wählt ihre Vorgängerin aus. Liegt der Fokus im Verlauf, stellt Befehl+Z die zuletzt gelöschte Stufe wieder her. Umschalt+Befehl+Z löscht sie erneut. Wiedergabe und das nächste Lab verwenden dieselbe Stereomischung. Space und Granular exportieren WAV im gewählten Format mit 2, 4 oder 8 Kanälen. Eine unveränderte gespeicherte Stufe verwendet ihr bereits gespeichertes Audio. Während der Wiedergabe wirkt Gain sofort. Kurvenänderungen werden hörbar, sobald das neu berechnete Audio bereit ist. Das Bearbeiten des Quellaudios oder das Ändern von Output Duration in Granular oder Oscillator pausiert die Wiedergabe. Änderungen am Quellaudio bleiben beim Lab-Wechsel erhalten. Unter Windows/Linux verwenden Sie Strg+Z und Strg+Umschalt+Z.",
     processing: [
-      "Die Wellenform zeigt das aktuelle Arbeitsaudio. Quellbearbeitungen lassen sich separat rückgängig machen und wiederholen. Beim Auswählen einer gespeicherten Stufe werden ihr Eingangsaudio und ihre Verarbeitungseinstellungen zur Bearbeitung geöffnet. Wählen Sie in Edit Audio die Schaltfläche Original, um die ursprüngliche Quelle wiederherzustellen. Beim Überarbeiten einer gespeicherten Stufe entsteht ein neuer Zweig aus derselben Quelle. Andere Zweige und nachfolgende Stufen bleiben unverändert. Die Ausgangs-Fades und Schutzfunktionen jeder Stufe bleiben erhalten. Process from Here startet einen neuen Bearbeitungsdurchgang im selben Lab mit dem aktuellen Ergebnis als neuer Eingabe. Ungespeicherte Änderungen werden zuerst gespeichert; vorherige Stufen bleiben erhalten.",
+      "Die Wellenform zeigt das aktuelle Arbeitsaudio. Quellbearbeitungen lassen sich separat rückgängig machen und wiederholen. Beim Auswählen einer gespeicherten Stufe werden ihr Eingangsaudio und ihre Verarbeitungseinstellungen zur Bearbeitung geöffnet. Wählen Sie in Input die Schaltfläche Original, um die ursprüngliche Quelle wiederherzustellen. Beim Überarbeiten einer gespeicherten Stufe entsteht ein neuer Zweig aus derselben Quelle. Andere Zweige und nachfolgende Stufen bleiben unverändert. Die Ausgangs-Fades und Schutzfunktionen jeder Stufe bleiben erhalten. Process from Here startet einen neuen Bearbeitungsdurchgang im selben Lab mit dem aktuellen Ergebnis als neuer Eingabe. Ungespeicherte Änderungen werden zuerst gespeichert; vorherige Stufen bleiben erhalten.",
       "Der Verlauf liegt im Arbeitsspeicher und umfasst höchstens 30 Stufen und 256 MiB Audio. Beim Schließen oder Neuladen geht die Sitzung verloren.",
     ],
     files: [
@@ -140,7 +143,7 @@ export const helpTranslations = {
     language: "Lingua",
     close: "Chiudi la guida",
     headings: [
-      "Edit Audio · Forma d’onda sorgente",
+      "Input · Forma d’onda sorgente",
       "Editor delle curve del Lab",
       "Riproduzione e audio salvato",
       "Elaborazione e cronologia",
@@ -148,7 +151,8 @@ export const helpTranslations = {
     ],
     source: [
       ["Clic / trascinamento", "Con gli strumenti disattivati, fai clic per spostare la testina di riproduzione o trascina per selezionare una regione."],
-      ["+ / − / Fit", "Porta il focus su Edit Audio. Premi + (o =) per ingrandire e − per ridurre. Fai clic su Fit per vedere l’intera forma d’onda."],
+      ["Shift + ← / → / Home / End", "Con gli strumenti disattivati, porta il focus sulla forma d’onda. Maiusc + sinistra/destra regola la selezione a passi dell’1% dell’intervallo visibile. Maiusc + Home/Fine la estende fino all’inizio o alla fine dell’audio."],
+      ["+ / − / Fit", "Porta il focus su Input. Premi + (o =) per ingrandire e − per ridurre. Fai clic su Fit per vedere l’intera forma d’onda."],
       ["⌘ / Pencil", "Tieni premuto Comando o attiva Pencil per modificare il volume. Fai clic per aggiungere un punto e trascinalo per spostarlo. Dal silenzio a +6 dB, con segmenti rettilinei tra i punti."],
       ["Eraser / Opzione + clic", "Elimina un punto di volume intermedio. Su Windows usa Alt + clic. Le regioni audio e i punti alle estremità sono protetti."],
       ["Reverse", "Inverte nel tempo tutto l’audio di lavoro, inclusi il volume e le dissolvenze attuali. Selezione e zoom non limitano l’intervallo. Il comando Annulla ripristina l’audio."],
@@ -166,9 +170,9 @@ export const helpTranslations = {
       ["Esc", "Annulla lo spostamento di gruppo in corso."],
       ["Opzione/Alt + ← / →", "In Timbre e Spectral sposta nella catena il blocco effetto che ha il focus."],
     ],
-    playback: "La barra spaziatrice avvia o mette in pausa la riproduzione, salvo quando il focus è su campi di inserimento, menu di selezione o guida. Cambiare Lab o selezionare una fase salvata aggiunge alla Sound Chain l’elaborazione in sospeso. Quando una fase selezionata ha il focus, Canc la elimina e seleziona la fase precedente. Con il focus nella cronologia, Comando+Z ripristina l’ultima fase eliminata e Maiusc+Comando+Z la elimina di nuovo. La riproduzione e il Lab successivo usano lo stesso mix stereo. Space e Granular esportano il WAV nel formato selezionato a 2, 4 o 8 canali. Una fase salvata rimasta invariata usa l’audio già memorizzato. Durante la riproduzione, Gain agisce subito e le modifiche alle curve diventano udibili quando il nuovo audio è pronto. La riproduzione si mette in pausa se modifichi l’audio sorgente o cambi Output Duration in Granular o Oscillator. Le modifiche all’audio sorgente vengono mantenute quando si cambia Lab.",
+    playback: "La barra spaziatrice avvia o mette in pausa la riproduzione, salvo quando il focus è su campi di inserimento, menu di selezione o guida. Cambiare Lab o selezionare una fase salvata aggiunge alla Sound Chain l’elaborazione in sospeso. Quando una fase selezionata ha il focus, Canc la elimina e seleziona la fase precedente. Con il focus nella cronologia, Comando+Z ripristina l’ultima fase eliminata e Maiusc+Comando+Z la elimina di nuovo. La riproduzione e il Lab successivo usano lo stesso mix stereo. Space e Granular esportano il WAV nel formato selezionato a 2, 4 o 8 canali. Una fase salvata rimasta invariata usa l’audio già memorizzato. Durante la riproduzione, Gain agisce subito e le modifiche alle curve diventano udibili quando il nuovo audio è pronto. La riproduzione si mette in pausa se modifichi l’audio sorgente o cambi Output Duration in Granular o Oscillator. Le modifiche all’audio sorgente vengono mantenute quando si cambia Lab. Su Windows/Linux usa Ctrl+Z e Ctrl+Maiusc+Z.",
     processing: [
-      "La forma d’onda mostra l’audio di lavoro. Le modifiche alla sorgente dispongono di comandi di annullamento e ripristino separati. Quando selezioni una fase salvata, riapri il suo audio di ingresso e le impostazioni di elaborazione per modificarli. Seleziona Original in Edit Audio per ripristinare la sorgente originale. Modificare una fase salvata crea un nuovo ramo a partire dallo stesso audio di ingresso e lascia invariati gli altri rami e le fasi successive. Ogni fase conserva le dissolvenze di uscita e le protezioni previste. Process from Here avvia un nuovo passaggio nello stesso Lab usando il risultato attuale come nuovo ingresso. Le modifiche non salvate vengono salvate prima; le fasi precedenti vengono conservate.",
+      "La forma d’onda mostra l’audio di lavoro. Le modifiche alla sorgente dispongono di comandi di annullamento e ripristino separati. Quando selezioni una fase salvata, riapri il suo audio di ingresso e le impostazioni di elaborazione per modificarli. Seleziona Original in Input per ripristinare la sorgente originale. Modificare una fase salvata crea un nuovo ramo a partire dallo stesso audio di ingresso e lascia invariati gli altri rami e le fasi successive. Ogni fase conserva le dissolvenze di uscita e le protezioni previste. Process from Here avvia un nuovo passaggio nello stesso Lab usando il risultato attuale come nuovo ingresso. Le modifiche non salvate vengono salvate prima; le fasi precedenti vengono conservate.",
       "La cronologia è conservata in memoria fino a 30 fasi e 256 MiB di audio. La chiusura o il ricaricamento dell’app azzera la sessione.",
     ],
     files: [
@@ -185,7 +189,7 @@ export const helpTranslations = {
     language: "ヘルプの言語",
     close: "ヘルプを閉じる",
     headings: [
-      "Edit Audio · 元音声の波形",
+      "Input · 元音声の波形",
       "Lab のカーブエディター",
       "再生と保存した音声",
       "処理と履歴",
@@ -193,7 +197,8 @@ export const helpTranslations = {
     ],
     source: [
       ["クリック / ドラッグ", "ツールがオフのとき、クリックで再生位置を移動し、ドラッグで範囲を選択します。"],
-      ["+ / − / Fit", "Edit Audio にフォーカスを移します。+（または =）で拡大、− で縮小します。Fit をクリックすると波形全体が表示されます。"],
+      ["Shift + ← / → / Home / End", "編集ツールをオフにして波形にフォーカスします。Shift + 左右矢印キーで表示範囲の 1% ずつ選択範囲を調整します。Shift + Home／End で音声の先頭または末尾まで選択を広げます。"],
+      ["+ / − / Fit", "Input にフォーカスを移します。+（または =）で拡大、− で縮小します。Fit をクリックすると波形全体が表示されます。"],
       ["⌘ / Pencil", "Command を押し続けるか、Pencil をオンにすると音量を編集できます。クリックでポイントを追加し、ドラッグで移動します。設定範囲は無音から +6 dB までです。ポイント間は直線でつながります。"],
       ["Eraser / Option + クリック", "端点以外の音量ポイントを削除します。Windows では Alt を押しながらクリックします。音声範囲や端点は保持されます。"],
       ["Reverse", "現在の音量とフェードを含め、作業用音声全体を逆向きにします。選択範囲やズームで処理範囲は制限されません。取り消しで元に戻せます。"],
@@ -211,9 +216,9 @@ export const helpTranslations = {
       ["Escape", "ドラッグ中のポイントの一括移動を取り消します。"],
       ["Option/Alt + ← / →", "Timbre と Spectral では、フォーカス中のエフェクトブロックの順番を変えられます。"],
     ],
-    playback: "入力欄、選択メニュー、ヘルプ以外にフォーカスがあるときは、スペースキーで再生または一時停止します。Lab を切り替えるか保存済みステージを選ぶと、未確定の処理結果が Sound Chain に新しいステージとして保存されます。選択中のステージにフォーカスがあるときは、Delete でそのステージを削除し、直前のステージを選択します。履歴内にフォーカスがあるときは、Command+Z で最後に削除したステージを復元し、Shift+Command+Z で再び削除します。再生と次の Lab には同じステレオミックスを使います。Space と Granular では、選択した 2・4・8 チャンネルで WAV を書き出します。変更していない保存済みステージでは、そのステージに保存された音声を使います。再生中は Gain がすぐに反映され、カーブの変更は更新後の音声の準備ができ次第反映されます。ソース音声を編集するか、Granular または Oscillator の Output Duration を変更すると、再生は一時停止します。ソース音声の編集は Lab を切り替えても引き継がれます。",
+    playback: "入力欄、選択メニュー、ヘルプ以外にフォーカスがあるときは、スペースキーで再生または一時停止します。Lab を切り替えるか保存済みステージを選ぶと、未確定の処理結果が Sound Chain に新しいステージとして保存されます。選択中のステージにフォーカスがあるときは、Delete でそのステージを削除し、直前のステージを選択します。履歴内にフォーカスがあるときは、Command+Z で最後に削除したステージを復元し、Shift+Command+Z で再び削除します。再生と次の Lab には同じステレオミックスを使います。Space と Granular では、選択した 2・4・8 チャンネルで WAV を書き出します。変更していない保存済みステージでは、そのステージに保存された音声を使います。再生中は Gain がすぐに反映され、カーブの変更は更新後の音声の準備ができ次第反映されます。ソース音声を編集するか、Granular または Oscillator の Output Duration を変更すると、再生は一時停止します。ソース音声の編集は Lab を切り替えても引き継がれます。 Windows/Linux では Ctrl+Z と Ctrl+Shift+Z を使います。",
     processing: [
-      "波形は作業用音声を表示します。元音声の編集には専用の取り消しとやり直しがあります。保存済みステージを選ぶと、そのステージの入力音声と処理設定を開いて編集できます。元の音声に戻すには、Edit Audio で Original を選択します。保存済みステージを編集すると、同じ入力から新しい分岐が作られ、ほかの分岐や後続のステージはそのまま残ります。各ステージの出力フェードと保護処理はそのまま適用されます。 Process from Here を選ぶと、現在の結果を新しい入力として、同じ Lab で新たな処理を始めます。未保存の変更は先に保存され、これまでのステージは保持されます。",
+      "波形は作業用音声を表示します。元音声の編集には専用の取り消しとやり直しがあります。保存済みステージを選ぶと、そのステージの入力音声と処理設定を開いて編集できます。元の音声に戻すには、Input で Original を選択します。保存済みステージを編集すると、同じ入力から新しい分岐が作られ、ほかの分岐や後続のステージはそのまま残ります。各ステージの出力フェードと保護処理はそのまま適用されます。 Process from Here を選ぶと、現在の結果を新しい入力として、同じ Lab で新たな処理を始めます。未保存の変更は先に保存され、これまでのステージは保持されます。",
       "履歴はメモリ内にのみ保持されます。上限は 30 ステージ、音声データは 256 MiB です。閉じたり再読み込みしたりするとセッションは失われます。",
     ],
     files: [
@@ -230,7 +235,7 @@ export const helpTranslations = {
     language: "도움말 언어",
     close: "도움말 닫기",
     headings: [
-      "Edit Audio · 작업 음원 파형",
+      "Input · 작업 음원 파형",
       "Lab 커브 편집기",
       "재생과 저장된 음원",
       "처리와 이력",
@@ -238,7 +243,8 @@ export const helpTranslations = {
     ],
     source: [
       ["클릭 / 드래그", "도구가 꺼져 있을 때 클릭하면 해당 위치로 이동하고, 드래그하면 구간을 선택합니다."],
-      ["+ / − / Fit", "Edit Audio 영역에 포커스를 두고 + 또는 = 키로 확대하고, − 키로 축소합니다. Fit을 누르면 전체 파형이 보입니다."],
+      ["Shift + ← / → / Home / End", "편집 도구를 끈 상태에서 파형에 포커스를 둡니다. Shift + 좌우 방향키로 보이는 범위의 1%씩 선택 구간을 조절합니다. Shift + Home/End는 음원 시작이나 끝까지 선택합니다."],
+      ["+ / − / Fit", "Input 영역에 포커스를 두고 + 또는 = 키로 확대하고, − 키로 축소합니다. Fit을 누르면 전체 파형이 보입니다."],
       ["⌘ / Pencil", "Command를 누르고 있거나 Pencil을 켜면 음량을 편집할 수 있습니다. 클릭으로 점을 추가하고 드래그로 이동합니다. 무음부터 +6 dB까지 조절할 수 있으며, 점과 점 사이는 직선으로 이어집니다."],
       ["Eraser / Option + 클릭", "음량 커브의 양 끝을 제외한 점을 삭제합니다. Windows에서는 Alt를 누른 채 클릭합니다. 음원 구간과 양 끝점은 유지됩니다."],
       ["Reverse", "현재 음량과 페이드를 반영한 작업 음원 전체를 거꾸로 만듭니다. 선택 구간과 확대 상태는 처리 범위를 제한하지 않습니다. Undo로 복원할 수 있습니다."],
@@ -256,9 +262,9 @@ export const helpTranslations = {
       ["Escape", "진행 중인 여러 점의 드래그를 취소합니다."],
       ["Option/Alt + ← / →", "Timbre와 Spectral에서 포커스가 있는 효과 블록의 순서를 바꿉니다."],
     ],
-    playback: "입력란, 선택 메뉴, 도움말 밖에서 스페이스바를 누르면 재생하거나 일시 정지합니다. 다른 랩이나 저장 단계를 선택할 때 미확정 처리 결과를 사운드체인의 새 단계로 저장합니다. 선택한 단계에 포커스가 있을 때 Delete를 누르면 해당 단계가 삭제되고 바로 앞 단계가 선택됩니다. 이력에 포커스가 있을 때 Command+Z를 누르면 마지막으로 삭제한 단계를 복구하고, Shift+Command+Z를 누르면 그 단계를 다시 삭제합니다. 재생과 다음 랩은 같은 스테레오 믹스를 사용합니다. Space와 Granular에서는 선택한 2·4·8채널로 WAV를 저장합니다. 변경하지 않은 저장 단계는 해당 단계에 저장된 음원을 사용합니다. 재생 중 Gain은 바로 반영되며, 커브 변경은 새 처리 결과가 준비되면 들립니다. 소스 음원을 편집하거나 Granular 또는 Oscillator에서 Output Duration을 바꾸면 재생이 일시 정지합니다. Edit Audio에서 편집한 작업 음원은 랩을 전환해도 이어집니다.",
+    playback: "입력란, 선택 메뉴, 도움말 밖에서 스페이스바를 누르면 재생하거나 일시 정지합니다. 다른 랩이나 저장 단계를 선택할 때 미확정 처리 결과를 사운드체인의 새 단계로 저장합니다. 선택한 단계에 포커스가 있을 때 Delete를 누르면 해당 단계가 삭제되고 바로 앞 단계가 선택됩니다. 이력에 포커스가 있을 때 Command+Z를 누르면 마지막으로 삭제한 단계를 복구하고, Shift+Command+Z를 누르면 그 단계를 다시 삭제합니다. 재생과 다음 랩은 같은 스테레오 믹스를 사용합니다. Space와 Granular에서는 선택한 2·4·8채널로 WAV를 저장합니다. 변경하지 않은 저장 단계는 해당 단계에 저장된 음원을 사용합니다. 재생 중 Gain은 바로 반영되며, 커브 변경은 새 처리 결과가 준비되면 들립니다. 소스 음원을 편집하거나 Granular 또는 Oscillator에서 Output Duration을 바꾸면 재생이 일시 정지합니다. Input에서 편집한 작업 음원은 랩을 전환해도 이어집니다. Windows/Linux에서는 Ctrl+Z와 Ctrl+Shift+Z를 사용합니다.",
     processing: [
-      "파형에는 현재 작업 음원이 표시됩니다. 원본 편집은 별도로 실행 취소하거나 다시 실행할 수 있습니다. 저장 단계를 선택하면 당시의 입력 음원과 처리 설정을 열어 다시 편집할 수 있습니다. 원본으로 돌아가려면 Edit Audio의 Original을 선택합니다. 저장 단계를 수정하면 같은 입력에서 새 분기가 생기며, 다른 분기와 이후 단계는 그대로 유지됩니다. 단계별 출력 페이드와 보호 처리는 기존대로 적용됩니다. Process from Here를 선택하면 현재 결과를 새 입력으로 삼아 같은 랩에서 새 작업을 시작합니다. 저장하지 않은 수정 결과는 먼저 저장하며, 이전 단계는 유지됩니다.",
+      "파형에는 현재 작업 음원이 표시됩니다. 원본 편집은 별도로 실행 취소하거나 다시 실행할 수 있습니다. 저장 단계를 선택하면 당시의 입력 음원과 처리 설정을 열어 다시 편집할 수 있습니다. 원본으로 돌아가려면 Input의 Original을 선택합니다. 저장 단계를 수정하면 같은 입력에서 새 분기가 생기며, 다른 분기와 이후 단계는 그대로 유지됩니다. 단계별 출력 페이드와 보호 처리는 기존대로 적용됩니다. Process from Here를 선택하면 현재 결과를 새 입력으로 삼아 같은 랩에서 새 작업을 시작합니다. 저장하지 않은 수정 결과는 먼저 저장하며, 이전 단계는 유지됩니다.",
       "이력은 메모리에만 남으며 최대 30단계, 음원 데이터 최대 256 MiB까지 저장합니다. 창을 닫거나 새로고침하면 작업 내용이 사라집니다.",
     ],
     files: [
@@ -275,7 +281,7 @@ export const helpTranslations = {
     language: "Idioma",
     close: "Fechar a ajuda",
     headings: [
-      "Edit Audio · Forma de onda de origem",
+      "Input · Forma de onda de origem",
       "Editor de curvas do Lab",
       "Reprodução e áudio salvo",
       "Processamento e histórico",
@@ -283,7 +289,8 @@ export const helpTranslations = {
     ],
     source: [
       ["Clicar / arrastar", "Com as ferramentas desativadas, clique para mudar a posição de reprodução ou arraste para selecionar um trecho."],
-      ["+ / − / Fit", "Coloque o foco em Edit Audio. Pressione + (ou =) para ampliar e − para reduzir. Clique em Fit para ver toda a forma de onda."],
+      ["Shift + ← / → / Home / End", "Com as ferramentas desativadas, coloque o foco na forma de onda. Shift + esquerda/direita ajusta a seleção em passos de 1% da área visível. Shift + Home/End estende a seleção até o início ou o fim do áudio."],
+      ["+ / − / Fit", "Coloque o foco em Input. Pressione + (ou =) para ampliar e − para reduzir. Clique em Fit para ver toda a forma de onda."],
       ["⌘ / Pencil", "Mantenha Command pressionada ou ative Pencil para editar o volume. Clique para adicionar um ponto e arraste para movê-lo. O intervalo vai do silêncio a +6 dB, com linhas retas entre os pontos."],
       ["Eraser / Option + clique", "Exclui um ponto de volume intermediário. No Windows, use Alt + clique. Os trechos de áudio e os pontos das extremidades permanecem protegidos."],
       ["Reverse", "Inverte no tempo todo o áudio de trabalho, incluindo o volume e os fades atuais. Seleção e zoom não limitam o intervalo. Desfazer restaura o áudio."],
@@ -301,9 +308,9 @@ export const helpTranslations = {
       ["Escape", "Cancela o arrasto de um grupo de pontos em curso."],
       ["Option/Alt + ← / →", "Em Timbre e Spectral, muda a posição do bloco de efeito que está em foco."],
     ],
-    playback: "A barra de espaço inicia ou pausa a reprodução quando o foco está fora de campos de entrada, seletores e da ajuda. Ao trocar de Lab ou selecionar uma etapa salva, o processamento pendente é salvo em uma nova etapa da Sound Chain. Com o foco na etapa selecionada, Delete remove essa etapa e seleciona a anterior. Com o foco no histórico, Command+Z restaura a última etapa removida e Shift+Command+Z volta a removê-la. A reprodução e o próximo Lab usam a mesma mixagem estéreo. Space e Granular exportam o WAV no formato selecionado de 2, 4 ou 8 canais. Uma etapa salva sem alterações usa o áudio que já foi salvo. Durante a reprodução, Gain atua imediatamente e as alterações nas curvas entram em vigor quando o áudio atualizado fica pronto. Editar o áudio de origem ou alterar Output Duration no Granular ou no Oscillator pausa a reprodução. As edições no áudio de origem são mantidas ao trocar de Lab.",
+    playback: "A barra de espaço inicia ou pausa a reprodução quando o foco está fora de campos de entrada, seletores e da ajuda. Ao trocar de Lab ou selecionar uma etapa salva, o processamento pendente é salvo em uma nova etapa da Sound Chain. Com o foco na etapa selecionada, Delete remove essa etapa e seleciona a anterior. Com o foco no histórico, Command+Z restaura a última etapa removida e Shift+Command+Z volta a removê-la. A reprodução e o próximo Lab usam a mesma mixagem estéreo. Space e Granular exportam o WAV no formato selecionado de 2, 4 ou 8 canais. Uma etapa salva sem alterações usa o áudio que já foi salvo. Durante a reprodução, Gain atua imediatamente e as alterações nas curvas entram em vigor quando o áudio atualizado fica pronto. Editar o áudio de origem ou alterar Output Duration no Granular ou no Oscillator pausa a reprodução. As edições no áudio de origem são mantidas ao trocar de Lab. No Windows/Linux, use Ctrl+Z e Ctrl+Shift+Z.",
     processing: [
-      "A forma de onda mostra o áudio de trabalho. As alterações no áudio de origem podem ser desfeitas e refeitas separadamente. Ao selecionar uma etapa salva, o áudio de entrada e as configurações de processamento são reabertos para edição. Selecione Original em Edit Audio para restaurar o áudio de origem. Revisar uma etapa salva cria uma ramificação a partir da mesma entrada, preservando os demais ramos e as etapas seguintes. Cada etapa conserva os seus fades e a proteção de saída. Process from Here inicia um novo processamento no mesmo Lab, usando o resultado atual como nova entrada. As alterações pendentes são salvas primeiro; as etapas anteriores são mantidas.",
+      "A forma de onda mostra o áudio de trabalho. As alterações no áudio de origem podem ser desfeitas e refeitas separadamente. Ao selecionar uma etapa salva, o áudio de entrada e as configurações de processamento são reabertos para edição. Selecione Original em Input para restaurar o áudio de origem. Revisar uma etapa salva cria uma ramificação a partir da mesma entrada, preservando os demais ramos e as etapas seguintes. Cada etapa conserva os seus fades e a proteção de saída. Process from Here inicia um novo processamento no mesmo Lab, usando o resultado atual como nova entrada. As alterações pendentes são salvas primeiro; as etapas anteriores são mantidas.",
       "O histórico fica apenas na memória, com até 30 etapas e até 256 MiB de áudio. Fechar ou recarregar encerra a sessão.",
     ],
     files: [
@@ -320,7 +327,7 @@ export const helpTranslations = {
     language: "Idioma",
     close: "Cerrar la ayuda",
     headings: [
-      "Edit Audio · Forma de onda de origen",
+      "Input · Forma de onda de origen",
       "Editor de curvas del Lab",
       "Reproducción y audio guardado",
       "Procesamiento e historial",
@@ -328,7 +335,8 @@ export const helpTranslations = {
     ],
     source: [
       ["Clic / arrastre", "Con las herramientas desactivadas, haz clic para cambiar la posición de reproducción o arrastra para seleccionar un tramo."],
-      ["+ / − / Fit", "Pon el foco en Edit Audio. Pulsa + (o =) para ampliar y − para reducir. Haz clic en Fit para ver toda la forma de onda."],
+      ["Shift + ← / → / Home / End", "Con las herramientas desactivadas, pon el foco en la forma de onda. Mayús + izquierda/derecha ajusta la selección en pasos del 1 % del tramo visible. Mayús + Inicio/Fin la amplía hasta el comienzo o el final del audio."],
+      ["+ / − / Fit", "Pon el foco en Input. Pulsa + (o =) para ampliar y − para reducir. Haz clic en Fit para ver toda la forma de onda."],
       ["⌘ / Pencil", "Mantén pulsada la tecla Command o activa Pencil para editar el volumen. Haz clic para añadir un punto y arrástralo para moverlo. El rango va del silencio a +6 dB, con líneas rectas entre los puntos."],
       ["Eraser / Option + clic", "Elimina un punto de volumen intermedio. En Windows, usa Alt + clic. Los tramos de audio y los puntos de los extremos siguen protegidos."],
       ["Reverse", "Invierte en el tiempo todo el audio de trabajo, incluidos el volumen y los fundidos actuales. La selección y el zoom no limitan el intervalo. Deshacer restaura el audio."],
@@ -346,9 +354,9 @@ export const helpTranslations = {
       ["Escape", "Cancela el arrastre en curso de un grupo de puntos."],
       ["Option/Alt + ← / →", "En Timbre y Spectral, cambia la posición del bloque de efecto que tiene el foco."],
     ],
-    playback: "La barra espaciadora inicia o pausa la reproducción cuando el foco está fuera de los campos de entrada, los selectores y la ayuda. Al cambiar de Lab o seleccionar una etapa guardada, el procesamiento pendiente se guarda en una nueva etapa de la Sound Chain. Cuando la etapa seleccionada tiene el foco, Delete la elimina y selecciona la anterior. Con el foco en el historial, Command+Z recupera la última etapa eliminada y Shift+Command+Z vuelve a eliminarla. La reproducción y el siguiente Lab usan la misma mezcla estéreo. Space y Granular exportan el WAV en el formato elegido de 2, 4 u 8 canales. Una etapa guardada que no se haya modificado usa su audio almacenado. Durante la reproducción, Gain actúa de inmediato y los cambios en las curvas se aplican cuando el audio actualizado está listo. La reproducción se pausa al editar el audio de origen o cambiar Output Duration en Granular u Oscillator. Los cambios en el audio de origen se conservan al cambiar de Lab.",
+    playback: "La barra espaciadora inicia o pausa la reproducción cuando el foco está fuera de los campos de entrada, los selectores y la ayuda. Al cambiar de Lab o seleccionar una etapa guardada, el procesamiento pendiente se guarda en una nueva etapa de la Sound Chain. Cuando la etapa seleccionada tiene el foco, Delete la elimina y selecciona la anterior. Con el foco en el historial, Command+Z recupera la última etapa eliminada y Shift+Command+Z vuelve a eliminarla. La reproducción y el siguiente Lab usan la misma mezcla estéreo. Space y Granular exportan el WAV en el formato elegido de 2, 4 u 8 canales. Una etapa guardada que no se haya modificado usa su audio almacenado. Durante la reproducción, Gain actúa de inmediato y los cambios en las curvas se aplican cuando el audio actualizado está listo. La reproducción se pausa al editar el audio de origen o cambiar Output Duration en Granular u Oscillator. Los cambios en el audio de origen se conservan al cambiar de Lab. En Windows/Linux, usa Ctrl+Z y Ctrl+Shift+Z.",
     processing: [
-      "La forma de onda muestra el audio de trabajo. Los cambios en el audio de origen se deshacen y rehacen por separado. Al seleccionar una etapa guardada, se vuelven a abrir el audio de entrada y sus ajustes de procesamiento para editarlos. Elige Original en Edit Audio para recuperar el audio de origen. Al revisar una etapa guardada, se crea una rama a partir de la misma entrada y se conservan las demás ramas y las etapas posteriores. Cada etapa conserva sus fundidos y la protección de salida. Process from Here inicia una nueva pasada en el mismo Lab usando el resultado actual como nueva entrada. Los cambios pendientes se guardan primero; las etapas anteriores se conservan.",
+      "La forma de onda muestra el audio de trabajo. Los cambios en el audio de origen se deshacen y rehacen por separado. Al seleccionar una etapa guardada, se vuelven a abrir el audio de entrada y sus ajustes de procesamiento para editarlos. Elige Original en Input para recuperar el audio de origen. Al revisar una etapa guardada, se crea una rama a partir de la misma entrada y se conservan las demás ramas y las etapas posteriores. Cada etapa conserva sus fundidos y la protección de salida. Process from Here inicia una nueva pasada en el mismo Lab usando el resultado actual como nueva entrada. Los cambios pendientes se guardan primero; las etapas anteriores se conservan.",
       "El historial solo se guarda en memoria, con un máximo de 30 etapas y 256 MiB de audio. Al cerrar o recargar se pierde la sesión.",
     ],
     files: [

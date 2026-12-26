@@ -4,6 +4,7 @@ import {volumePointer,volumeHit} from '../labs/audio/src/source-volume-view.js?v
 import {tooltipLanguage} from './tooltip-language.js?v=hub-bank-first-point1';
 export function connectSourceEditor(session,repaint,getView=()=>({start:0,end:session.view().current?.frames||0}),seek=()=>{},beforeVolume=()=>{},busyChanged=()=>{},getCursor=()=>getView().start,toolChanged=()=>{}){
  const $=id=>document.getElementById(id),wave=$('wave');let gesture=null,view=null,held=false,latched=false,volumeTool='pen',selected=0,pending=false,lastNode=null;
+ let keyboardRange=null;
  const seconds=n=>Number(n.toFixed(6)).toString(),editing=()=>held||latched||gesture?.kind==='volume',activeTool=()=>held?'pen':volumeTool;
  const geom=r=>({left:64,width:Math.max(1,r.width-76),top:24,bottom:Math.max(25,r.height-19)});
  // The Hub has a 12px right rail; the original editor has 8px. Reuse mapping with a 4px adjustment.
@@ -50,6 +51,7 @@ export function connectSourceEditor(session,repaint,getView=()=>({start:0,end:se
  function down(e,kind){
   if(e.button!==0||!editable())return;const r=wave.getBoundingClientRect(),v=session.view();
   if(kind==='select'&&(e.clientX<r.left+64||e.clientX>r.right-12))return;
+  keyboardRange=null;
   if(kind==='select'&&(e.metaKey||editing())){
    const g=geom(r);if(e.clientY<r.top+g.top||e.clientY>r.top+g.bottom)return;
    e.preventDefault();wave.focus();held=!!e.metaKey;const state=model(v),hit=volumeHit(state,v.current.frames,getView(),rect(),e);
@@ -67,6 +69,7 @@ export function connectSourceEditor(session,repaint,getView=()=>({start:0,end:se
  for(const [target,kind]of [[wave,'select'],[$('fade-in-handle'),'fadeIn'],[$('fade-out-handle'),'fadeOut']]){
   target.addEventListener('pointerdown',e=>down(e,kind));target.addEventListener('pointermove',move);target.addEventListener('pointerup',e=>finish(false,e));target.addEventListener('pointercancel',()=>finish(true));target.addEventListener('lostpointercapture',()=>finish(true));
  }
+ wave.addEventListener('blur',()=>{keyboardRange=null;});
  window.addEventListener('blur',()=>{finish(true);held=false;refresh();});
  window.addEventListener('keyup',e=>{if(e.key==='Meta'||e.key==='OS'){held=false;refresh();}},true);
  window.addEventListener('keydown',e=>{
@@ -74,11 +77,33 @@ export function connectSourceEditor(session,repaint,getView=()=>({start:0,end:se
   if(e.key==='Escape'&&(gesture||latched)){e.preventDefault();e.stopImmediatePropagation();finish(true);latched=false;refresh();toolChanged(null);return;}
   if(e.key==='Meta'&&editable()&&!e.target.matches('input,select,textarea')&&!e.target.isContentEditable){held=true;refresh();}
  },true);
+ function extendSelection(key,v){
+  const {start,end}=getView();
+  const step=Math.max(1,Math.round((end-start)/100));
+  const current=v.edit.selection;
+  if(keyboardRange?.frames!==v.current.frames||
+     keyboardRange?.start!==current?.[0]||keyboardRange?.end!==current?.[1]){
+   const origin=key==='ArrowLeft'||key==='Home'?end:start;
+   keyboardRange={anchor:current?.[0]??origin,caret:current?.[1]??origin,frames:v.current.frames};
+  }
+  const range=keyboardRange;
+  if(key==='Home')range.caret=0;
+  else if(key==='End')range.caret=range.frames;
+  else range.caret=Math.max(0,Math.min(range.frames,range.caret+(key==='ArrowLeft'?-step:step)));
+  if(range.anchor===range.caret)range.start=range.end=undefined;
+  else{
+   range.start=Math.min(range.anchor,range.caret);
+   range.end=Math.max(range.anchor,range.caret);
+  }
+  session.select(range.anchor,range.caret);
+ }
  wave.addEventListener('keydown',e=>{
-  if(gesture||pending||view?.activeJob)return;
+  if(e.defaultPrevented||e.isComposing||gesture||pending||view?.activeJob)return;
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?session.redoEdit():session.undoEdit();return;}
   if(!editable())return;const v=session.view();
-  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='a'){e.preventDefault();session.select(0,v.current.frames);return;}
+  if((e.metaKey||e.ctrlKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='a'){
+   e.preventDefault();keyboardRange=null;session.select(0,v.current.frames);return;
+  }
   if(editing()){
    const state=model(v),points=volumePoints(state,v.current.frames),p=points[selected];let next=null,handled=true;
    if(e.key==='ArrowLeft'||e.key==='ArrowRight')selected=Math.max(0,Math.min(points.length-1,selected+(e.key==='ArrowRight'?1:-1)));
@@ -89,9 +114,11 @@ export function connectSourceEditor(session,repaint,getView=()=>({start:0,end:se
    else handled=false;
    if(handled){e.preventDefault();e.stopImmediatePropagation();if(next&&next!==state)void applyVolume(next,v.current.inputId,Promise.resolve().then(beforeVolume));else refresh();return;}
   }else{
+   if(e.shiftKey&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){
+    e.preventDefault();extendSelection(e.key,v);return;
+   }
    if(['Delete','Backspace'].includes(e.key)){e.preventDefault();void session.edit('delete');}
-   if(e.key==='Escape'){e.preventDefault();session.select(null);}
-   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='a'){e.preventDefault();session.select(0,v.current.frames);}
+   if(e.key==='Escape'){e.preventDefault();keyboardRange=null;session.select(null);}
   }
  });
  for(const [id,side]of [['fade-in-handle','fadeIn'],['fade-out-handle','fadeOut']])$(id).addEventListener('keydown',async e=>{
@@ -103,13 +130,14 @@ export function connectSourceEditor(session,repaint,getView=()=>({start:0,end:se
  $('volume-reset').onclick=()=>{if(editable()&&!gesture)void applyVolume({...model(session.view()),volume:[]},session.working.id,Promise.resolve().then(beforeVolume));};
  function render(v){
   view=v;if(gesture&&(gesture.node!==v.current?.inputId||v.activeJob))finish(true);
-  if(lastNode!==v.current?.inputId){lastNode=v.current?.inputId;selected=Math.min(selected,Math.max(0,volumePoints(model(v),v.current?.frames||0).length-1));}
+  if(lastNode!==v.current?.inputId){lastNode=v.current?.inputId;keyboardRange=null;selected=Math.min(selected,Math.max(0,volumePoints(model(v),v.current?.frames||0).length-1));}
   const active=!!v.edit&&!v.activeJob&&!pending,n=v.current?.frames||0,volume=editing();
   $('delete').disabled=!active||volume||!v.edit.selection;$('undo-edit').disabled=!active||!v.edit.canUndo;$('redo-edit').disabled=!active||!v.edit.canRedo;
   $('source-reverse').disabled=!active||n<2||!!gesture;
   for(const [id,tool]of [['source-pen','pen'],['source-eraser','eraser']]){$(id).disabled=!active||!n;$(id).setAttribute('aria-pressed',String(volume&&activeTool()===tool));}$('volume-reset').hidden=!v.edit?.volume?.length;$('volume-reset').disabled=!active||!v.edit?.volume?.length;
   wave.setAttribute('aria-disabled',String(!active||!n));wave.dataset.volumeEditing=String(!!volume);wave.dataset.volumeTool=activeTool();
-  wave.setAttribute('aria-label',volume?(activeTool()==='eraser'?'Source volume eraser. Click an interior point to delete. Audio regions and endpoints stay protected. Escape exits.':'Source volume envelope, mute to +6 dB. Click to add; drag to move. Option-click deletes interior points. Arrow keys adjust. Home resets a point to 0 dB. Escape cancels.'):'Source waveform. Click to seek; drag to select. Command shows volume editing.');
+  wave.setAttribute('aria-label',volume?(activeTool()==='eraser'?'Source volume eraser. Click an interior point to delete. Audio regions and endpoints stay protected. Escape exits.':'Source volume envelope, mute to +6 dB. Click to add; drag to move. Option-click deletes interior points. Arrow keys adjust. Home resets a point to 0 dB. Escape cancels.'):'Source waveform. Click to seek or drag to select. Shift and Left or Right adjusts the selection. Command shows volume editing.');
+  wave.setAttribute('aria-keyshortcuts',volume?'ArrowLeft ArrowRight ArrowUp ArrowDown Home Enter Delete Escape':'Shift+ArrowLeft Shift+ArrowRight Shift+Home Shift+End Control+A Meta+A Delete Escape');
   for(const id of ['fade-in-handle','fade-out-handle']){$(id).disabled=!active||!n||volume;$(id).hidden=!v.edit||!n||volume;}
   const range=v.edit?.selection||[0,n],rate=v.current?.sampleRate||48000;
   $('selection-length').textContent=v.edit?.selection?`Selection · ${seconds((range[1]-range[0])/rate)} s`:'';

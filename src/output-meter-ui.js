@@ -1,6 +1,6 @@
 // Same -60..0 dB scale, smoothing and palette as the individual Lab meters.
 export function connectOutputMeter(root,getBridge){
- const rows=[...root.querySelectorAll('.hub-meter-row')],clip=root.querySelector('button');
+ const rows=[...root.querySelectorAll('.hub-meter-row')], values=rows.map(row=>row.querySelector('.hub-meter-value')),clip=root.querySelector('button');
  let owner=null,last=performance.now(),states=[];
  const reset=()=>{states=rows.map(()=>({peak:0,rms:0,hold:0,until:0}));};reset();
  const position=v=>v>1e-6?Math.max(0,Math.min(1,(20*Math.log10(v)+60)/60)):0;
@@ -21,7 +21,10 @@ export function connectOutputMeter(root,getBridge){
    row.querySelector('.hub-meter-peak').style.clipPath=`inset(0 ${(1-position(s.peak))*100}% 0 0)`;
    row.querySelector('.hub-meter-rms').style.clipPath=`inset(0 ${(1-position(s.rms))*100}% 0 0)`;
    const hold=row.querySelector('.hub-meter-hold');hold.style.left=position(s.hold)*100+'%';hold.style.opacity=s.hold>.001?'1':'0';
-   row.setAttribute('aria-label',`${i?'Right':'Left'} output: ${reading.live?(s.peak>1e-6?(20*Math.log10(s.peak)).toFixed(1)+' dBFS':'silent'):'no live reading'}`);
+   const peak=s.peak>1e-6?(20*Math.log10(s.peak)).toFixed(1):'−∞';
+   const visiblePeak=reading.live?peak:'—';
+   if(values[i]&&values[i].textContent!==visiblePeak)values[i].textContent=visiblePeak;
+   row.setAttribute('aria-label',`${i?'Right':'Left'} output: ${reading.live?(s.peak>1e-6?peak+' dBFS':'silent'):'no live reading'}`);
   });
   clip.classList.toggle('clipped',!!reading.clipped);clip.setAttribute('aria-pressed',String(!!reading.clipped));
  }

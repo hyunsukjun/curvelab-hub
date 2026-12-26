@@ -1,5 +1,13 @@
 import {tooltipLanguage} from './tooltip-language.js?v=hub-bank-first-point1';
 
+export function stageName(stage) {
+ return stage.number?`${stage.label.split(' · ')[0]} ${stage.number}`:stage.label;
+}
+
+function stageCaption(stage) {
+ return stage.number?[stageName(stage),...stage.label.split(' · ').slice(1)].join(' · '):stage.label;
+}
+
 export function refreshSavedHistoryTitles(root, view) {
  const stages = new Map(view.history.map(stage => [stage.id, stage]));
  for (const button of root.querySelectorAll('button[data-node]')) {
@@ -8,8 +16,9 @@ export function refreshSavedHistoryTitles(root, view) {
   const template = selected
     ? tooltipLanguage.text('hub.selectedStage', 'Selected saved stage: {stage} · Delete removes this stage')
     : tooltipLanguage.text('hub.savedStage', 'Saved stage: {stage} · From {parent}');
+  const parent=stages.get(stage.parentId);
   button.title = template.replace(/\{(stage|parent)\}/g, (_, key) => key === 'stage'
-    ? stage.label : stages.get(stage.parentId)?.label || tooltipLanguage.text('hub.source', 'source'));
+    ? stageCaption(stage) : parent ? stageCaption(parent) : tooltipLanguage.text('hub.source', 'source'));
  }
 }
 
@@ -17,7 +26,7 @@ export function refreshSavedHistoryTitles(root, view) {
 export function renderSavedHistory(root,view,{names,colors,disabled,select,remove,undoRemove,redoRemove}){
  root.tabIndex=-1;
  root.onkeydown=event=>{
-  if(!event.metaKey||event.ctrlKey||event.altKey||event.key.toLowerCase()!=='z')return;
+  if(event.defaultPrevented||event.isComposing||event.metaKey===event.ctrlKey||event.altKey||event.key.toLowerCase()!=='z')return;
   event.preventDefault();
   if(!event.repeat&&!disabled)(event.shiftKey?redoRemove:undoRemove)();
  };
@@ -30,7 +39,7 @@ export function renderSavedHistory(root,view,{names,colors,disabled,select,remov
  }
  const buttons=[];
  function button(n){
-  const b=document.createElement('button');const label=document.createElement('span');label.className='stage-label';label.textContent=n.label;b.append(label);b.dataset.node=n.id;b.dataset.lab=n.lab||'source';b.setAttribute('aria-label',n.label);
+  const b=document.createElement('button');const label=document.createElement('span');label.className='stage-label';label.textContent=stageName(n);b.append(label);b.dataset.node=n.id;b.dataset.lab=n.lab||'source';b.setAttribute('aria-label',stageCaption(n));
   if(n.lab&&names.includes(n.lab))b.style.setProperty('--stage-color',colors[names.indexOf(n.lab)]);
   if(n.id===view.current?.id){
    b.setAttribute('aria-current','step');

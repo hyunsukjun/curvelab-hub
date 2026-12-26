@@ -1,0 +1,245 @@
+import {stageName} from './history-ui.js?v=mac-shell1';
+
+const $ = id => document.getElementById(id);
+const inspectorDetails = {
+  Timbre: [['Parameter ranges', '#parameterLegend']],
+  Space: [['WAV layout', '#spatialModeLabel'], ['Rotation', '#motionReadout'], ['Reverb amount', '#reverbAmountValue']],
+  Granular: [['Source Window', '#sourceWindowReadout']],
+  Spectral: [['Parameter range', '#curveLegend']],
+  Oscillator: [['Analysis source', '#resynthesisSource'], ['Modulation frequency', '#modulationFrequencyInfo'], ['Modulation amount', '#modulationAmountInfo']]
+};
+
+export function connectWorkspacePanels({layout, refresh}) {
+  const inputFold = $('input-fold');
+  const chainFold = $('chain-fold');
+  const resultFold = $('result-fold');
+  const resultWave = $('result-wave');
+  const inspectorToggle = $('inspect-toggle');
+  const inspector = $('inspector');
+  const canvas = $('output-wave');
+  const context = canvas.getContext('2d');
+  const wideLayout = matchMedia('(min-width: 900px) and (min-height: 720px)');
+  let resultPreference;
+  let chainOpen = true;
+  let result, envelope, envelopePacket, pendingPacket;
+  let visibleGain = 1;
+  let cursorSeconds = 0;
+  let paintFrame = 0;
+  let inspectorText = '';
+
+  inputFold.onclick = () => {
+    const collapse = !$('input-body').hidden;
+    const tools = $('shared-drawing-tools');
+    const curveHost = $('curve-drawing-tools');
+    if (collapse) {
+      curveHost.append(tools);
+      curveHost.hidden = false;
+    } else {
+      $('input-actions').prepend(tools);
+      curveHost.hidden = true;
+    }
+    $('input-body').hidden = collapse;
+    $('input-actions').hidden = collapse;
+    $('split').hidden = collapse;
+    inputFold.setAttribute('aria-expanded', String(!collapse));
+    layout();
+  };
+
+  function setChain(view) {
+    const hasStages = view.history.some(item => item.parentId !== null);
+    chainFold.disabled = !hasStages;
+    $('history').hidden = !chainOpen;
+    chainFold.setAttribute('aria-expanded', String(hasStages && chainOpen));
+    const selected = view.history.find(item => item.id === view.current?.id);
+    const summary = $('chain-current');
+    summary.hidden = !hasStages || chainOpen;
+    summary.textContent = selected?.number ? stageName(selected) : '';
+  }
+  chainFold.onclick = () => {
+    chainOpen = !chainOpen;
+    $('history').hidden = !chainOpen;
+    $('chain-current').hidden = chainOpen;
+    chainFold.setAttribute('aria-expanded', String(chainOpen));
+    layout();
+  };
+
+  function toggleInspector(open) {
+    inspector.hidden = !open;
+    inspectorToggle.setAttribute('aria-expanded', String(open));
+    if (!open && inspector.contains(document.activeElement)) inspectorToggle.focus({preventScroll: true});
+    layout();
+    if (open) refresh();
+  }
+  inspectorToggle.onclick = () => toggleInspector(inspector.hidden);
+  $('inspect-close').onclick = () => toggleInspector(false);
+  inspector.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !event.isComposing) {
+      event.preventDefault();
+      toggleInspector(false);
+    }
+  });
+
+  function updateInspector(editor, lab, active) {
+    if (inspector.hidden || document.hidden) return;
+    const rows = [['Lab', lab]];
+    if (active && editor) {
+      for (const readout of editor.querySelectorAll('.currentValues .readout')) {
+        if (readout.hidden || editor.defaultView.getComputedStyle(readout).display === 'none') continue;
+        const label = readout.querySelector('span')?.textContent.trim();
+        const value = readout.querySelector('strong,output')?.textContent.trim();
+        if (label && value) rows.push([label, value]);
+      }
+      for (const [label, selector] of inspectorDetails[lab] ?? []) {
+        const detail = editor.querySelector(selector);
+        if (!detail || detail.closest('[hidden]')) continue;
+        const value = selector === '#parameterLegend'
+          ? Array.from(detail.children, item => item.textContent.trim()).join(' · ')
+          : detail.textContent.trim().replace(/^Source window · /i, '');
+        if (value) rows.push([label, value]);
+      }
+    }
+    const signature = JSON.stringify(rows);
+    if (signature === inspectorText) return;
+    inspectorText = signature;
+    $('inspector-values').replaceChildren(...rows.map(([label, value]) => {
+      const row = document.createElement('div');
+      const name = document.createElement('dt');
+      const data = document.createElement('dd');
+      name.textContent = label;
+      data.textContent = value;
+      row.append(name, data);
+      return row;
+    }));
+  }
+
+  function updateResult(next, seconds, gain) {
+    const packet = next?.packet;
+    const duration = packet ? packet.channels[0].length / packet.sampleRate : 0;
+    if (result?.packet !== packet) {
+      envelope = envelopePacket = pendingPacket = null;
+      result = next;
+      queuePaint();
+    } else result = next;
+    const metadata = $('result-meta');
+    const label = packet
+      ? `Stereo preview · ${packet.sampleRate / 1000} kHz · ${duration.toFixed(2)} s${next.exportPacket ? ` · WAV ${next.exportPacket.channels.length} ch` : ''}`
+      : 'Play to view the output';
+    if (metadata.textContent !== label) metadata.textContent = label;
+    const wasVisible = !resultWave.hidden;
+    resultFold.disabled = !packet;
+    resultWave.hidden = !packet || !(resultPreference ?? wideLayout.matches);
+    resultFold.setAttribute('aria-expanded', String(!resultWave.hidden));
+    if (wasVisible !== !resultWave.hidden) layout();
+    if (resultWave.hidden || document.hidden) return;
+    if (packet !== envelopePacket && packet !== pendingPacket) void summarize(packet);
+    if (gain !== visibleGain) queuePaint();
+    visibleGain = gain;
+    cursorSeconds = seconds;
+    updateCursor(duration);
+  }
+  resultFold.onclick = () => {
+    resultPreference = resultWave.hidden;
+    refresh();
+  };
+  wideLayout.addEventListener('change', refresh);
+
+  async function summarize(packet) {
+    pendingPacket = packet;
+    const count = Math.min(1024, packet.channels[0].length);
+    const lanes = packet.channels.slice(0, 2).map(() => new Float32Array(count * 2));
+    for (let i = 0; i < count; i++) {
+      for (const [index, lane] of lanes.entries()) {
+        const samples = packet.channels[index];
+        const start = Math.floor(i * samples.length / count);
+        const end = Math.floor((i + 1) * samples.length / count);
+        let low = 0, high = 0;
+        for (let j = start; j < end; j++) {
+          const sample = samples[j];
+          if (sample < low) low = sample;
+          if (sample > high) high = sample;
+        }
+        lane[2 * i] = low;
+        lane[2 * i + 1] = high;
+      }
+      if (i % 16 === 15 && packet.channels[0].length > 480000) {
+        await new Promise(resolve => setTimeout(resolve, 0));
+        if (pendingPacket !== packet) return;
+        if (resultWave.hidden || document.hidden) {
+          pendingPacket = null;
+          return;
+        }
+      }
+    }
+    if (pendingPacket !== packet) return;
+    pendingPacket = null;
+    envelopePacket = packet;
+    envelope = lanes;
+    queuePaint();
+  }
+
+  function updateCursor(duration) {
+    const cursor = $('output-cursor');
+    cursor.hidden = !envelope;
+    if (!envelope) return;
+    const progress = Math.max(0, Math.min(1, cursorSeconds / duration || 0));
+    cursor.style.setProperty('--output-offset', `calc(${progress * 100}% + ${32 - 40 * progress}px)`);
+  }
+
+  function queuePaint() {
+    if (!paintFrame && !resultWave.hidden && !document.hidden) paintFrame = requestAnimationFrame(paint);
+  }
+  function paint() {
+    paintFrame = 0;
+    if (resultWave.hidden || document.hidden || !context || !result) return;
+    const {width, height} = canvas.getBoundingClientRect();
+    const scale = Math.min(devicePixelRatio || 1, 2);
+    const left = 32, right = Math.max(left + 1, width - 8), bottom = height - 22;
+    const span = right - left;
+    const {packet} = result;
+    const duration = packet.channels[0].length / packet.sampleRate;
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+    context.scale(scale, scale);
+    context.font = '11px system-ui';
+    context.strokeStyle = '#33414b';
+    context.fillStyle = '#b7c4d0';
+    const ticks = Math.max(2, Math.min(8, Math.floor(span / 80)));
+    for (let i = 0; i <= ticks; i++) {
+      const x = left + span * i / ticks;
+      context.beginPath();
+      context.moveTo(x, 2);
+      context.lineTo(x, bottom);
+      context.stroke();
+      context.textAlign = i === 0 ? 'left' : i === ticks ? 'right' : 'center';
+      context.fillText(`${(duration * i / ticks).toFixed(2)} s`, x, height - 6);
+    }
+    context.textAlign = 'left';
+    for (let ch = 0; ch < 2; ch++) {
+      const middle = bottom * (ch + .5) / 2;
+      const level = bottom * .23;
+      context.fillStyle = '#b7c4d0';
+      context.fillText(ch ? 'R' : 'L', 7, middle + 4);
+      context.strokeStyle = '#425260';
+      context.beginPath();
+      context.moveTo(left, middle);
+      context.lineTo(right, middle);
+      context.stroke();
+      const lane = envelope?.[ch];
+      if (!lane) continue;
+      context.fillStyle = ch ? '#8ab9df' : '#83d7c7';
+      context.beginPath();
+      const count = lane.length / 2;
+      const clip = value => Math.max(-1, Math.min(1, value * visibleGain));
+      for (let i = 0; i < count; i++) context.lineTo(left + span * i / count, middle - clip(lane[i * 2 + 1]) * level);
+      for (let i = count - 1; i >= 0; i--) context.lineTo(left + span * i / count, middle - clip(lane[i * 2]) * level);
+      context.closePath();
+      context.fill();
+    }
+    updateCursor(duration);
+  }
+  new ResizeObserver(queuePaint).observe(canvas);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) refresh();
+  });
+  return {setChain, updateInspector, updateResult};
+}

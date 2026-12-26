@@ -1,0 +1,62 @@
+/* Presentation for the embedded editors. The standalone editor styles stay separate. */
+html, body[data-hub-lab] { background: #21262c !important; }
+body[data-hub-lab] {
+  --cl-surface-control: #303840;
+  --cl-edge-rest: #3a444e;
+}
+body[data-hub-lab] .app,
+body[data-hub-lab] .app .editor,
+body[data-hub-lab] .app .editor :is(.workspace,.curveStack,.legend,.effectBar,.parameterBar,.currentValues,.durationPanel,.roomControls,.controlBand,.sourceBand,.impulseBand,.modulationInfo,.chainDiagram,.spatialPanel,.voiceDetails,.valueDetails,.valueStrip,.parameterLegend) {
+  background: #21262c !important;
+}
+body[data-hub-lab] .editor :is(.canvasFrame,.curveStack,.workspace) canvas {
+  border-radius: 4px;
+}
+
+/* The Hub Inspector displays the live values from the embedded editors. */
+body[data-hub-lab] .editor :is(.currentValues, .curveLegend, .parameterLegend,
+                              .modulationInfo, #resynthesisSource, #analysisStatus,
+                              #spatialModeLabel, #motionReadout, #sourceWindowReadout),
+body[data-hub-lab="space"] .roomControls > span {
+  display: none !important;
+}
+
+body[data-hub-lab] .editor :is(.curveMode, .effectChain > .effectModule, .soundModes > button) {
+  height: 32px !important;
+  min-height: 32px !important;
+  font-size: 12px !important;
+}
+body[data-hub-lab] .editor .effectChain > .effectModule {
+  min-width: 68px;
+  padding-inline: 10px;
+}
+body[data-hub-lab] .editor :is(.parameterButton, .waveformButton) {
+  height: 26px !important;
+  min-height: 26px !important;
+  min-width: 0;
+  padding: 2px 10px;
+  font-size: 11px !important;
+}
+
+/* Keep the contextual row directly under its effect when there is room. */
+body[data-hub-lab] .editor :is(.parameterBar, .roomControls) {
+  margin-inline-start: var(--hub-parameter-indent, 0px) !important;
+  min-height: 0 !important;
+  padding: 0 0 4px !important;
+  gap: 6px;
+  border: 0;
+}
+body[data-hub-lab] .editor .parameterBar { grid-column: 1 / -1; }
+body[data-hub-lab="oscillator"] .editor .controlBand {
+  border-inline: 0;
+  padding-inline: 0 !important;
+}
+
+@media (pointer: coarse) {
+  body[data-hub-lab] .editor :is(.curveMode, .effectChain > .effectModule, .soundModes > button,
+                                .parameterButton, .waveformButton, .parameterBar select) {
+    height: 44px !important;
+    min-height: 44px !important;
+    min-width: 44px;
+  }
+}

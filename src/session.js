@@ -23,13 +23,14 @@ function outputFrameCount(lab,input,spec){
  return frames+(impulse?impulse.length-1:0);
 }
 export class HubSession{
+ stageNumber=0;
  constructor(renderer,change=()=>{}){this.renderer=renderer;this.change=change;this.nodes=[];this.deletedStages=[];this.stageDeletionRedo=[];this.undoEdits=[];this.redoEdits=[];this.current=null;this.working=null;this.reopened=null;this.committedLab=null;this.preview=null;this.job=null;this.serial=0;this.revision=0;this.restoreCount=0;this.status='Loading Bach Prelude…';this.error='';this.limitFailure=null;this.progress=0;}
  view(){
   const n=this.current,w=this.working;
   return {current:n?{id:n.id,inputId:w.id,label:n.label,kind:n.kind,parentId:n.parentId,frames:w.packet.channels[0].length,sampleRate:w.packet.sampleRate,channels:w.packet.channels.length}:null,
    inputLabel:this.inputLabel,
    edit:w?.editState?{selection:clone(w.selection),fadeIn:w.editState.fadeIn,fadeOut:w.editState.fadeOut,volume:clone(w.editState.volume),rate:w.editState.rate,canUndo:!!this.undoEdits.length,canRedo:!!this.redoEdits.length,modified:w.editState!==this.editBase.editState}:null,
-   history:this.nodes.map(n=>({id:n.id,label:n.label,parentId:n.parentId,lab:this.stageLab(n)})),activeJob:!!this.job,status:this.status,error:this.error,progress:this.progress,revision:this.revision,restoreCount:this.restoreCount,preview:!!this.preview};
+   history:this.nodes.map(n=>({id:n.id,label:n.label,parentId:n.parentId,number:n.number,lab:this.stageLab(n)})),activeJob:!!this.job,status:this.status,error:this.error,progress:this.progress,revision:this.revision,restoreCount:this.restoreCount,preview:!!this.preview};
  }
  stageLab(n){while(n){if(n.renderSpec?.lab)return n.renderSpec.lab;if(n.labProvenance)return n.labProvenance;n=this.nodes.find(parent=>parent.id===n.parentId);}return null;}
  original(){let n=this.current;while(n?.parentId)n=this.nodes.find(parent=>parent.id===n.parentId);return n;}
@@ -83,6 +84,7 @@ export class HubSession{
    try{this.capacity(n,this.deletedStages);break;}
    catch{this.deletedStages.shift();}
   }
+  if(n.parentId)n.number=++this.stageNumber;
   this.nodes.push(n);this.resetWorking(n);this.preview=null;this.revision++;}
  get editBase(){return this.reopened?.recipe||this.current;}
  get baseInputId(){return this.reopened?`${this.current.id}:input`:this.current?.id;}

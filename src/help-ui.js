@@ -1,4 +1,4 @@
-import {helpTranslations} from './help-translations.js?v=hub-bank-first-point1';
+import {helpTranslations} from './help-translations.js?v=mac-shell1';
 
 // English leads the menu. The other languages follow their English names.
 const languages = [
