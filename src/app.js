@@ -262,7 +262,7 @@ async function getFrame(lab){
   const finish=()=>{if(settled)return;try{const bridge=frame.contentWindow?.hubBridge;if(!bridge)return;const defaults=bridge.defaults();if(lab==='audio')rec.neutralSignature=signature({curves:defaults.curves,settings:defaults.extra.settings});frame.contentDocument.body.dataset.hubLab=lab;styleLabWorkspace(frame);controlHelp.connectLab(frame,lab,labTooltipCopy[lab]);watchLabEdits(lab,rec);watchEditorWarnings(frame.contentDocument,()=>{if(lab===active)refreshWarnings();});rec.defaults=defaults;settled=true;clearInterval(timer);clearTimeout(timeout);resolve(rec);}catch(error){fail(new Error(title(lab)+' editor could not initialize: '+(error.message||String(error))));}};
   const timer=setInterval(finish,80),timeout=setTimeout(()=>fail(new Error(title(lab)+' editor did not load. Retry or select another Lab.')),45000);frame.onload=finish;
  });records.set(lab,rec);$('frames').append(frame);
- frame.src=`labs/${lab}/index.html?hub=1&shell=hub-appearance1`;return rec.promise;
+ frame.src=`labs/${lab}/index.html?hub=1&shell=hub-points1`;return rec.promise;
 }
 async function syncEditor(){
  editorLoadController?.abort();

@@ -1,4 +1,4 @@
-import {createCurveLabels} from "../../../src/curve-labels.js?v=hub-appearance1";
+import {createCurveLabels} from "../../../src/curve-labels.js?v=hub-points1";
 import {curveStrokeWidth, curveSurface, drawHubGrid, embeddedInHub, paintHubPoint, hubPalette} from "../../../src/curve-stroke.js?v=hub-appearance1";
 import {eraseModifier, firstPointModifier, eraseAtPoint, verticalTargets} from "../../../src/curve-point-gesture.js";
 import {createSourceLoadGate, fetchDefaultSource} from "./default-source.js?v=20261029-bach1";
@@ -38,7 +38,7 @@ const sourceCanvas = document.getElementById("sourceCanvas");
 const sourceWindowReadout = document.getElementById("sourceWindowReadout");
 const sourceCtx = sourceCanvas.getContext("2d");
 const canvas = document.getElementById("curveCanvas");
-const curveTags = createCurveLabels(canvas);
+const curveTags = createCurveLabels(canvas, event => findPointNearPointer(pointerToPoint(event)));
 const ctx = canvas.getContext("2d");
 const penTool = document.getElementById("penTool");
 const eraserTool = document.getElementById("eraserTool");

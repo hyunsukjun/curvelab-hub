@@ -1,4 +1,4 @@
-import {createCurveLabels} from "../../../src/curve-labels.js?v=hub-appearance1";
+import {createCurveLabels} from "../../../src/curve-labels.js?v=hub-points1";
 import {curveStrokeWidth, curveSurface, drawHubGrid, embeddedInHub, paintHubPoint, hubPalette} from "../../../src/curve-stroke.js?v=hub-appearance1";
 import {eraseModifier, firstPointModifier, eraseAtPoint, verticalTargets} from "../../../src/curve-point-gesture.js";
 import {shouldPaint} from "../../../src/visual-activity.js";
@@ -70,7 +70,10 @@ const penTool = document.getElementById("penTool");
 const eraserTool = document.getElementById("eraserTool");
 const waveCanvas = document.getElementById("waveCanvas");
 const curveCanvas = document.getElementById("curveCanvas");
-const curveTags = createCurveLabels(curveCanvas);
+const curveTags = createCurveLabels(curveCanvas, event => {
+  const {x, y} = pointerToPoint(event);
+  return findPoint(x, y)?.index ?? -1;
+});
 const spatialCanvas = document.getElementById("spatialCanvas");
 const waveCtx = waveCanvas.getContext("2d");
 const curveCtx = curveCanvas.getContext("2d");
@@ -1017,7 +1020,7 @@ function beginCurveDrag(event) {
     sortCurve(activeCurve);
     selectedPoint = { curve: activeCurve, index: curves[activeCurve].indexOf(next) };
   }
-  moveSelected(event);
+  if (!embeddedInHub || !foundPoint) moveSelected(event);
 }
 
 function onPointerMove(event) {
@@ -1065,14 +1068,18 @@ function moveSelected(event) {
 }
 
 function findPoint(x, y) {
-  for (const name of ["direction", "distance", "reverb"]) {
-    if (name !== activeCurve) continue;
-    for (let i = 0; i < curves[name].length; i += 1) {
-      const screen = curveToCanvas(curves[name][i]);
-      if (Math.hypot(screen.x - x, screen.y - y) <= activeRadius) return { curve: name, index: i };
+  let best = Infinity, nearest = null;
+  const points = curves[activeCurve];
+  for (let i = 0; i < points.length; i++) {
+    const screen = curveToCanvas(points[i]);
+    const distance = Math.hypot(screen.x - x, screen.y - y);
+    if (distance <= activeRadius && distance < best) {
+      best = distance;
+      nearest = {curve: activeCurve, index: i};
+      if (!embeddedInHub) break;
     }
   }
-  return null;
+  return nearest;
 }
 
 function sortCurve(name) {

@@ -1,8 +1,10 @@
+import {eraseAtPoint, eraseModifier} from "./curve-point-gesture.js";
 import {embeddedInHub} from "./curve-stroke.js?v=hub-appearance1";
 
 // All positions and distances are in canvas CSS pixels, including on Retina displays.
-export function createCurveLabels(canvas) {
+export function createCurveLabels(canvas, pointIndexAt) {
   let lines = [], reserved = [], selected, left, width, height;
+  const labelBoxes = [];
   let hover = null, pending = null;
 
   function frame(name, bounds) {
@@ -11,6 +13,7 @@ export function createCurveLabels(canvas) {
     ({left, width, height} = bounds);
     lines = [];
     reserved = [];
+    labelBoxes.length = 0;
   }
   function add(name, label, color, points, yAt) {
     lines.push({name, label, color, points, yAt});
@@ -60,8 +63,14 @@ export function createCurveLabels(canvas) {
       const preferredX=line===active ? left+12 : left+width*fraction-w/2;
       const x=Math.max(left+3,Math.min(left+width-w-3,preferredX));
       let best;
-      for (const offset of [-h-6,6,-2*h-12,h+12]) {
-        const y=lineY+offset;
+      // At high zoom a nearby point and its value tooltip can occupy both
+      // normal rows. Search farther only when the label would cover a handle.
+      const step = h + 6;
+      const rows = embeddedInHub ? Math.ceil(height / step) : 2;
+      for (let i = 0; i < rows * 2; i++) {
+        if (i === 4 && best && best.cost < 2) break;
+        const offset = (Math.floor(i / 2) + 1) * step;
+        const y = lineY + (i % 2 ? offset - h : -offset);
         if (y<3 || y+h>height-3 || reserved.some(r=>x<r.x+r.width+3 && x+w+3>r.x && y<r.y+r.height+3 && y+h+3>r.y)) continue;
         const overPoint=active.points.some(p=>{
           const px=left+p.x*width, py=active.yAt(p.x);
@@ -79,7 +88,9 @@ export function createCurveLabels(canvas) {
         if (line!==active) return;
         best={x,y:Math.max(3,Math.min(height-h-3,lineY-h-6))};
       }
+      const box = {x:best.x, y:best.y, width:w, height:h};
       if (embeddedInHub) {
+        labelBoxes.push(box);
         ctx.fillStyle = '#191e24';
         ctx.fillRect(best.x, best.y, w, h);
       } else {
@@ -87,7 +98,7 @@ export function createCurveLabels(canvas) {
         ctx.fillStyle='#20242b';ctx.fill();ctx.strokeStyle=line.color;ctx.lineWidth=1;ctx.stroke();
       }
       ctx.fillStyle=line.color;ctx.fillText(line.label,best.x+w/2,best.y+h/2);
-      reserved.push({x:best.x,y:best.y,width:w,height:h});
+      reserved.push(box);
     }
     label(active, 0);
     const other=hover && lines.find(line=>line.name===hover.name);
@@ -104,17 +115,37 @@ export function createCurveLabels(canvas) {
     const down=pending; pending=null; hover=null;
     if (down && canvas.hasPointerCapture(down.pointerId)) canvas.releasePointerCapture(down.pointerId);
   }
-  function choose(event,tool,activate,includeActive = false) {
-    if (pending) return true;
-    hover=null;
-    if (event.button!==0 || tool!=='pen' || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return false;
-    const target=pick(event, includeActive);
-    if (!target) return false;
-    activate(target.name);
+  function waitForDrag(event) {
     event.preventDefault();
     pending=event;
     canvas.setPointerCapture(event.pointerId);
     return true;
+  }
+  function choose(event,tool,activate,includeActive = false) {
+    if (pending) return true;
+    hover=null;
+    if (event.button !== 0) return false;
+    if (embeddedInHub) {
+      const rect = canvas.getBoundingClientRect();
+      const x = event.clientX - rect.left, y = event.clientY - rect.top;
+      // Axis clicks must not clamp to time zero. Preserve the handle's left edge.
+      if (x < left - 10) return true;
+      const index = selected ? pointIndexAt(event) : -1;
+      if (index >= 0 && !includeActive) {
+        // A handle remains reachable even if a crowded label overlaps it.
+        if (eraseAtPoint(tool, event[eraseModifier], index)) return false;
+        return waitForDrag(event);
+      }
+      if (index < 0 && (x < left || x > left + width)) return true;
+      // Block labels only, not the point value tooltips that also reserve space.
+      if (labelBoxes.some(box => x >= box.x && x < box.x + box.width &&
+          y >= box.y && y < box.y + box.height)) return true;
+    }
+    if (tool!=='pen' || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return false;
+    const target=pick(event, includeActive);
+    if (!target) return false;
+    activate(target.name);
+    return waitForDrag(event);
   }
   function move(event,begin) {
     if (!pending) return false;

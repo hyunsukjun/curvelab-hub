@@ -1,4 +1,4 @@
-import {createCurveLabels} from "../../../src/curve-labels.js?v=hub-appearance1";
+import {createCurveLabels} from "../../../src/curve-labels.js?v=hub-points1";
 import {curveStrokeWidth, curveSurface, drawHubGrid, embeddedInHub, paintHubPoint, hubPalette} from "../../../src/curve-stroke.js?v=hub-appearance1";
 import {eraseModifier, firstPointModifier, eraseAtPoint, verticalTargets} from "../../../src/curve-point-gesture.js";
 import {HARMONIC_BANK_PROFILE, DEFAULT_BANK_Q, bankQToNorm} from "../../../src/timbre-bandpass-bank.js";
@@ -28,7 +28,7 @@ const clearCurveButton = document.getElementById("clearCurveButton");
 const resetButton = document.getElementById("resetButton");
 const chainDiagram = document.getElementById("chainDiagram");
 const canvas = document.getElementById("waveCanvas");
-const curveTags = createCurveLabels(canvas);
+const curveTags = createCurveLabels(canvas, event => findPointNearScreen(pointerToScreenPosition(event), curves[activeCurve]));
 const ctx = canvas.getContext("2d");
 const penTool = document.getElementById("penTool");
 const eraserTool = document.getElementById("eraserTool");
@@ -2310,13 +2310,17 @@ function pointerToPoint(event) {
 }
 
 function findPointNearScreen(screenPosition, curve, name = activeCurve) {
-  const hitRadius = 18;
-  return curve.findIndex((curvePoint) => (
-    Math.hypot(
-      pointScreenPosition(name, curvePoint).x - screenPosition.x,
-      pointScreenPosition(name, curvePoint).y - screenPosition.y
-    ) < hitRadius
-  ));
+  let best = 18, index = -1;
+  for (let i = 0; i < curve.length; i++) {
+    const point = pointScreenPosition(name, curve[i]);
+    const distance = Math.hypot(point.x - screenPosition.x, point.y - screenPosition.y);
+    if (distance < best) {
+      if (!embeddedInHub) return i;
+      best = distance;
+      index = i;
+    }
+  }
+  return index;
 }
 
 function hoveredIndex() {

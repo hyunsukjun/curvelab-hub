@@ -1,4 +1,4 @@
-import {createCurveLabels} from "../../../src/curve-labels.js?v=hub-appearance1";
+import {createCurveLabels} from "../../../src/curve-labels.js?v=hub-points1";
 import {curveStrokeWidth, curveSurface, drawHubGrid, embeddedInHub, paintHubPoint, hubPalette} from "../../../src/curve-stroke.js?v=hub-appearance1";
 import {eraseModifier, firstPointModifier, eraseAtPoint, verticalTargets} from "../../../src/curve-point-gesture.js";
 import {shouldPaint} from "../../../src/visual-activity.js";
@@ -50,7 +50,7 @@ const downloadButton = document.getElementById("downloadButton");
 const clearCurveButton = document.getElementById("clearCurveButton");
 const resetButton = document.getElementById("resetButton");
 const canvas = document.getElementById("waveCanvas");
-const curveTags = createCurveLabels(canvas);
+const curveTags = createCurveLabels(canvas, event => findPointNearPointer(pointerToPoint(event)));
 const ctx = canvas.getContext("2d");
 const curveFrame = canvas.parentElement;
 const stretchMode = document.getElementById("stretchMode");

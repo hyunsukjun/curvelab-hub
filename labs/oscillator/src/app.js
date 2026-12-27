@@ -1,4 +1,4 @@
-import {createCurveLabels} from "../../../src/curve-labels.js?v=hub-appearance1";
+import {createCurveLabels} from "../../../src/curve-labels.js?v=hub-points1";
 import {curveStrokeWidth, curveSurface, drawHubGrid, embeddedInHub, paintHubPoint, hubPalette} from "../../../src/curve-stroke.js?v=hub-appearance1";
 import {eraseModifier, firstPointModifier, eraseAtPoint, verticalTargets} from "../../../src/curve-point-gesture.js";
 import {createSourceLoadGate, fetchDefaultSource} from "./default-source.js?v=20261029-bach1";
@@ -95,7 +95,7 @@ const sourceOverview = createSourceOverview(document.getElementById("sourceOverv
 const frequencyCanvas = document.getElementById("frequencyCanvas");
 const frequencyCtx = frequencyCanvas.getContext("2d");
 const canvas = document.getElementById("curveCanvas");
-const curveTags = createCurveLabels(canvas);
+const curveTags = createCurveLabels(canvas, event => findPoint(canvasPoint(event)));
 const ctx = canvas.getContext("2d");
 const penTool = document.getElementById("penTool");
 const eraserTool = document.getElementById("eraserTool");
@@ -796,12 +796,18 @@ function canvasPoint(event) {
 
 function findPoint(point) {
   const curve = curves[activeCurve];
+  let best = 12, index = -1;
   for (let i = 0; i < curve.length; i += 1) {
     const dx = (curve[i].x - point.x) * curvePlotWidth();
     const dy = (curve[i].y - point.y) * curvePlotHeight();
-    if (Math.hypot(dx, dy) < 12) return i;
+    const distance = Math.hypot(dx, dy);
+    if (distance < best) {
+      if (!embeddedInHub) return i;
+      best = distance;
+      index = i;
+    }
   }
-  return -1;
+  return index;
 }
 
 function updatePoint(index, point) {
@@ -1578,8 +1584,8 @@ function beginCurveDrag(event) {
   curvePointerId = event.pointerId;
   canvas.setPointerCapture(event.pointerId);
   selectedPoint = found >= 0 ? found : null;
-  if (found >= 0) updatePoint(found, point);
-  else addPoint(point);
+  if (found < 0) addPoint(point);
+  else if (!embeddedInHub) updatePoint(found, point);
   dragging = true;
 }
 
