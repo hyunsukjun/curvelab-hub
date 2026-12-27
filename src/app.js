@@ -262,7 +262,7 @@ async function getFrame(lab){
   const finish=()=>{if(settled)return;try{const bridge=frame.contentWindow?.hubBridge;if(!bridge)return;const defaults=bridge.defaults();if(lab==='audio')rec.neutralSignature=signature({curves:defaults.curves,settings:defaults.extra.settings});frame.contentDocument.body.dataset.hubLab=lab;styleLabWorkspace(frame);controlHelp.connectLab(frame,lab,labTooltipCopy[lab]);watchLabEdits(lab,rec);watchEditorWarnings(frame.contentDocument,()=>{if(lab===active)refreshWarnings();});rec.defaults=defaults;settled=true;clearInterval(timer);clearTimeout(timeout);resolve(rec);}catch(error){fail(new Error(title(lab)+' editor could not initialize: '+(error.message||String(error))));}};
   const timer=setInterval(finish,80),timeout=setTimeout(()=>fail(new Error(title(lab)+' editor did not load. Retry or select another Lab.')),45000);frame.onload=finish;
  });records.set(lab,rec);$('frames').append(frame);
- frame.src=`labs/${lab}/index.html?hub=1&shell=hub-points1`;return rec.promise;
+ frame.src=`labs/${lab}/index.html?hub=1&shell=hub-reverb1`;return rec.promise;
 }
 async function syncEditor(){
  editorLoadController?.abort();
@@ -355,7 +355,10 @@ function placeLabControls(lab,doc){
 }
 function layoutEditors(){
  if(layoutRunning)return;
- const rec=records.get(active);if(!rec?.frame.contentWindow.hubBridge)return;
+ const rec=records.get(active),bridge=rec?.frame.contentWindow.hubBridge;
+ // A live playback message can resize the plot mid-gesture. Space requests
+ // a fresh fit when the Reverb gesture ends, even if no settings changed.
+ if(!bridge||bridge.holdingCurveLayout)return;
  layoutRunning=true;
  try{
  const doc=rec.frame.contentDocument;document.body.dataset.hubDensity=doc.body.dataset.hubDensity=innerHeight<1000?'compact':'comfortable';doc.documentElement.style.setProperty('--hub-spatial-size',Math.max(180,Math.min(300,innerHeight-650))+'px');const canvas=doc.querySelector(['audio','timbre','spectral'].includes(active)?'#waveCanvas':'#curveCanvas');if(!canvas)return;
@@ -381,7 +384,7 @@ function layoutEditors(){
  const sideSpace=beside?Math.max(0,spatial.bottom-rect.bottom):0;
  const curveHeight=170+frameHeight-minimum+sideSpace;
  doc.documentElement.style.setProperty('--hub-curve-height',curveHeight+'px');
- rec.frame.contentWindow.hubBridge.resize();
+ bridge.resize();
  const split=$('split');split.setAttribute('aria-valuemin','100');split.setAttribute('aria-valuemax',String(editorBudget-minimum));split.setAttribute('aria-valuenow',String(waveHeight));split.setAttribute('aria-valuetext',`Source ${waveHeight} pixels; Lab ${frameHeight} pixels`);
  draw();
  }finally{layoutRunning=false;}
@@ -712,6 +715,7 @@ window.addEventListener('message',e=>{
  if(e.origin!==location.origin)return;
  const rec=records.get(active);
  if(e.source!==rec?.frame.contentWindow)return;
+ if(e.data?.hub==='layout'){fitEditor();return;}
  if(e.data?.hub==='activity'){renderControls();queueLiveOutput();return;}
  if(e.data?.hub==='play'){togglePlay();return;}
  if(e.data?.hub==='changed')syncLabSettings(rec);

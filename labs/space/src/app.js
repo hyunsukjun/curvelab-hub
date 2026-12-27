@@ -37,6 +37,7 @@ const confirmResetButton = document.getElementById("confirmResetButton");
 const distanceBypass = document.getElementById("distanceBypass");
 const defaultEffectEnabled = {direction:true, distance:false, reverb:false};
 const effectEnabled = {...defaultEffectEnabled};
+const roomControls = document.querySelector(".roomControls");
 const reverbDecay = document.getElementById("reverbDecay");
 function reverbSettings() {
   return {enabled:effectEnabled.reverb, amountCurve:curves.reverb.map(p => ({...p})), decay:Number(reverbDecay.value), linked:false};
@@ -169,6 +170,7 @@ let selectedTool = "pen";
 let eraseModifierActive = false;
 let selectedPoint = null;
 let curvePointerId = null;
+let roomLayoutPointerId = null;
 let verticalDrag = null;
 let shiftHeld = false;
 let firstPointOnlyHeld = false;
@@ -317,6 +319,7 @@ curveCanvas.addEventListener("pointerenter", updateEraseCursor);
 curveCanvas.addEventListener("pointercancel", cancelCurvePointer);
 curveCanvas.addEventListener("lostpointercapture", cancelCurvePointer);
 window.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && curvePointerId == null) releaseRoomLayout();
   if (event.key === "Escape" && verticalDrag) {
     event.preventDefault();
     event.stopImmediatePropagation();
@@ -845,6 +848,20 @@ async function downloadRenderedWav() {
   }
 }
 
+function syncRoomLayout() {
+  if (roomLayoutPointerId != null) return;
+  const hidden = activeCurve !== "reverb" || !effectEnabled.reverb;
+  if (roomControls.hidden !== hidden) roomControls.hidden = hidden;
+}
+
+function releaseRoomLayout(pointerId = roomLayoutPointerId) {
+  if (roomLayoutPointerId == null || roomLayoutPointerId !== pointerId) return;
+  roomLayoutPointerId = null;
+  syncRoomLayout();
+  // A live edit may already have synced its settings before the release.
+  parent.postMessage({hub:"layout", lab:"space"}, location.origin);
+}
+
 function setActiveCurve(name) {
   curveTags.cancel();
   if (verticalDrag) finishCurveDrag(true);
@@ -852,7 +869,7 @@ function setActiveCurve(name) {
   selectedPoint = null;
   hoveredPoint = null;
   syncEffectButtons();
-  document.querySelector('.roomControls').hidden = name !== 'reverb' || !effectEnabled.reverb;
+  syncRoomLayout();
   modeReadout.textContent = effectEnabled[name] ? name[0].toUpperCase()+name.slice(1) : Object.values(effectEnabled).some(Boolean) ? name[0].toUpperCase()+name.slice(1)+' · Off' : 'All Off';
   updateReadouts(currentTimeNorm());
   drawAll();
@@ -958,9 +975,11 @@ function finishCurveDrag(cancel = false) {
   curvePointerId = null;
   selectedPoint = null;
   if (pointerId != null && curveCanvas.hasPointerCapture(pointerId)) curveCanvas.releasePointerCapture(pointerId);
+  releaseRoomLayout();
 }
 
 function cancelCurvePointer(event) {
+  releaseRoomLayout(event.pointerId);
   if (curvePointerId == null || event.pointerId !== curvePointerId) return;
   finishCurveDrag(true);
   updateEraseCursor(event);
@@ -969,6 +988,7 @@ function cancelCurvePointer(event) {
 
 function setTool(tool) {
   curveTags.cancel();
+  if (curvePointerId == null) releaseRoomLayout();
   if (verticalDrag) finishCurveDrag(true);
   selectedTool = tool;
   penTool.classList.toggle("active", tool === "pen");
@@ -981,7 +1001,15 @@ function setTool(tool) {
 }
 
 function onPointerDown(event) {
-  if (curvePointerId != null || curveTags.choose(event, selectedTool, setActiveCurve, !effectEnabled[activeCurve])) return;
+  if (curvePointerId != null) return;
+  if (curveTags.choose(event, selectedTool, name => {
+    // Select now, but keep the plot's origin and scale through drag detection
+    // and any effect activation on the first move.
+    if (embeddedInHub && (name === "reverb" || activeCurve === "reverb")) {
+      roomLayoutPointerId = event.pointerId;
+    }
+    setActiveCurve(name);
+  }, !effectEnabled[activeCurve])) return;
   beginCurveDrag(event);
 }
 function beginCurveDrag(event) {
@@ -1042,7 +1070,11 @@ function onPointerMove(event) {
 }
 
 function onPointerUp(event) {
-  if (curveTags.end(event)) { drawAll(); return; }
+  if (curveTags.end(event)) {
+    releaseRoomLayout(event.pointerId);
+    drawAll();
+    return;
+  }
   if (curvePointerId == null || event.pointerId !== curvePointerId) return;
   finishCurveDrag();
   selectedPoint = null;
@@ -1603,6 +1635,7 @@ function hubSnapshot(){return {curves:structuredClone(curves),activeCurve,tool:s
 function hubRestore(s){if(!s)return;hubQuiet++;try{for(const [id,v]of Object.entries(s.dom||{})){const e=document.getElementById(id);if(e){e.value=v.value;e.checked=v.checked;}}Object.assign(effectEnabled,s.extra.effectEnabled); syncEffectButtons(); updateRoomControls();for(const [k,v]of Object.entries(s.curves))curves[k]=structuredClone(v);setTool(s.tool||'pen');setActiveCurve(s.activeCurve);drawAll();}finally{hubQuiet--;}}
 const hubDefault=hubSnapshot();
 window.hubBridge={
+ get holdingCurveLayout(){return roomLayoutPointerId != null;},
  displayTime:seconds=>{pauseAt=Math.min(seconds,buffer?.duration||0);updateReadouts(currentTimeNorm());drawAll();},
  snapshot:hubSnapshot, defaults:()=>structuredClone(hubDefault), restore:hubRestore,
  spec:()=>structuredClone(({curves:structuredClone(curves),direction:effectEnabled.direction?structuredClone(curves.direction):defaults.direction(),distance:structuredClone(curves.distance),format:renderFormat.value,bypassed:distanceBypass.checked,roomSettings:reverbSettings()})),
