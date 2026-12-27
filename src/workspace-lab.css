@@ -294,8 +294,22 @@ body[data-hub-lab="spectral"] #stretchMode, #pitchMode, #highpassMode, #pitchLow
       font-size: 12px;
       pointer-events: none;
     }
-    body[data-hub-lab="oscillator"] .modeButtons::before { content: none; }
-    body[data-hub-lab="oscillator"] :is(.controlBand, .modeButtons) { padding-left: 95px !important; }
+    /* Reserve the same label column in all three Oscillator rows. */
+    body[data-hub-lab="oscillator"] .editor {
+      --osc-control-start: 95px;
+      & .sourceBand {
+        --label-gap: 12px;
+        justify-content: flex-start !important;
+        column-gap: var(--label-gap) !important;
+      }
+      & .sourceBand::before {
+        flex-basis: calc(var(--osc-control-start) - var(--label-gap));
+        min-width: 0;
+      }
+      & .sourceBand .curveActions { margin-inline-start: auto !important; }
+      & .modeButtons::before { content: none; }
+      & :is(.controlBand, .modeButtons) { padding-left: var(--osc-control-start) !important; }
+    }
     .editor .durationPanel { padding-inline: 47px 12px !important; }
     .editor .curveActions { margin-right: 12px !important; }
     body[data-hub-lab="granular"] .legend { grid-template-columns: minmax(0, 1fr) auto; }

@@ -247,7 +247,7 @@ function refreshDraft(){
 function styleLabWorkspace(frame){
  const stylesheet=frame.contentDocument.createElement('link');
  stylesheet.rel='stylesheet';
- stylesheet.href=new URL('./workspace-lab.css?v=graphite68-1',import.meta.url).href;
+ stylesheet.href=new URL('./workspace-lab.css?v=hub-align1',import.meta.url).href;
  stylesheet.onload=()=>{if(!frame.hidden)fitEditor();};
  frame.contentDocument.head.append(stylesheet);
 }

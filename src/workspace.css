@@ -65,7 +65,8 @@ body > main {
   width: auto;
 }
 #workspace-header #import-error { grid-area: warning; }
-#workspace-header #inspect-toggle { grid-area: inspector; justify-self: end; }
+/* Stack Inspector and CLIP on the same centre and right edge. */
+#workspace-header #inspect-toggle { grid-area: inspector; justify-self: end; width: var(--output-value); }
 #workspace-header .workspace-command,
 #workspace-header .info-button {
   position: relative;
@@ -400,7 +401,7 @@ body > main {
     #workspace-top { display: flex; align-items: center; gap: 10px; }
     #workspace-header { display: contents; }
     #workspace-header .workspace-actions { flex: none; }
-    #workspace-header #inspect-toggle { flex: none; order: 1; }
+    #workspace-header #inspect-toggle { flex: none; order: 1; width: auto; }
     #workspace-header #import-error { flex: 0 1 auto; max-width: 380px; }
     .workspace-transport { min-width: 0; flex: 1 0 630px; padding: 0; }
     .workspace-transport #clock { font-size: clamp(12px, 1.1vw, 16px); }
@@ -468,7 +469,7 @@ body > main {
   #workspace-top {
     --command-space: 123px;
     --output-space: clamp(373px, 39vw, 640px);
-    --icon-space: 44px;
+    --icon-space: calc(var(--output-value) + 10px);
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
@@ -500,7 +501,7 @@ body > main {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
   }
   @media (pointer: coarse) {
-    #workspace-top { --command-space: 146px; --icon-space: 50px; }
+    #workspace-top { --command-space: 146px; }
   }
   #workspace-top:has(#export-format:not([hidden])) { --command-space: 168px; }
 }

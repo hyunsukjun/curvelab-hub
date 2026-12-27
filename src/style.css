@@ -44,7 +44,8 @@ main>.status-line{flex:0 0 auto;max-height:6em;overflow:auto;min-width:0}
 .playback-controls>#seek{min-width:0}
 .playback-controls>#clock{margin-left:0}
 .clock-total{color:#afbac6}
-.output-controls{--output-value:49px;--output-gap:7px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:14px;flex:0 1 410px;min-width:0;margin-left:auto}
+#workspace-top{--output-value:49px}
+.output-controls{--output-gap:7px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:14px;flex:0 1 410px;min-width:0;margin-left:auto}
 .output-gain-row{display:grid;grid-template-columns:auto minmax(0,1fr) var(--output-value);align-items:center;gap:var(--output-gap);color:#c5d0dc;font-size:11px}
 .output-gain-row label{white-space:nowrap}
 #output-gain-value{text-align:center;color:#e2e7ed;font-variant-numeric:tabular-nums;white-space:nowrap}
