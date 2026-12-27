@@ -1,3 +1,5 @@
+import {embeddedInHub} from "./curve-stroke.js?v=hub-appearance1";
+
 // All positions and distances are in canvas CSS pixels, including on Retina displays.
 export function createCurveLabels(canvas) {
   let lines = [], reserved = [], selected, left, width, height;
@@ -38,14 +40,21 @@ export function createCurveLabels(canvas) {
   }
   function paint(ctx, dragging, tooltip) {
     const active = lines.find(line => line.name === selected);
+    if (embeddedInHub) {
+      // Expose the drawn curve to the Inspector without duplicating its palette.
+      const {color = "", label = ""} = active ?? {};
+      if (canvas.dataset.activeColor !== color) canvas.dataset.activeColor = color;
+      if (canvas.dataset.activeLabel !== label) canvas.dataset.activeLabel = label;
+    }
     if (!active) return;
     if (tooltip) reserved.push(tooltip);
     ctx.save();
     ctx.globalAlpha = 1;
-    ctx.font = '600 11px system-ui, sans-serif';
+    ctx.font = embeddedInHub ? '600 12px system-ui, sans-serif' : '600 11px system-ui, sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     function label(line, fraction) {
-      const w=Math.ceil(ctx.measureText(line.label).width)+12, h=19;
+      const w = Math.ceil(ctx.measureText(line.label).width) + (embeddedInHub ? 8 : 12);
+      const h = embeddedInHub ? 20 : 19;
       const lineY=line.yAt(fraction);
       // Leave the first editing handle clear at every zoom level.
       const preferredX=line===active ? left+12 : left+width*fraction-w/2;
@@ -70,8 +79,13 @@ export function createCurveLabels(canvas) {
         if (line!==active) return;
         best={x,y:Math.max(3,Math.min(height-h-3,lineY-h-6))};
       }
-      ctx.beginPath();ctx.roundRect(best.x,best.y,w,h,4);
-      ctx.fillStyle='#20242b';ctx.fill();ctx.strokeStyle=line.color;ctx.lineWidth=1;ctx.stroke();
+      if (embeddedInHub) {
+        ctx.fillStyle = '#191e24';
+        ctx.fillRect(best.x, best.y, w, h);
+      } else {
+        ctx.beginPath();ctx.roundRect(best.x,best.y,w,h,4);
+        ctx.fillStyle='#20242b';ctx.fill();ctx.strokeStyle=line.color;ctx.lineWidth=1;ctx.stroke();
+      }
       ctx.fillStyle=line.color;ctx.fillText(line.label,best.x+w/2,best.y+h/2);
       reserved.push({x:best.x,y:best.y,width:w,height:h});
     }

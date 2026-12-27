@@ -1,9 +1,15 @@
 :root {
-  --hub-surface: #21262c;
-  --hub-control-fill: #303840;
-  --hub-control-edge: #3a444e;
-  --plot-surface: #171d23;
-  --section-accent: #ebce82;
+  --hub-surface: #272829;
+  --hub-control-fill: #36393a;
+  --hub-control-edge: #494b4b;
+  --plot-surface: #191b1c;
+  --section-accent: #f2cf71;
+  --control-hover: #484b4b;
+  --primary-ink: #e6e5e0;
+  --secondary-ink: #b8c9d8;
+  --transport-surface: #2d2e2f;
+  background: var(--hub-surface);
+  color: var(--primary-ink);
   --time-font: ui-monospace, "SF Mono", Menlo, monospace;
 }
 
@@ -77,7 +83,7 @@ body > main {
 }
 #workspace-header .workspace-command:hover:not(:disabled),
 #workspace-header .workspace-command[aria-expanded="true"],
-#workspace-header .info-button:hover { background: #35434f; }
+#workspace-header .info-button:hover { background: var(--control-hover); }
 #workspace-header .file:focus-within { outline: 2px solid #94caff; outline-offset: -2px; }
 #workspace-header .file input {
   display: block;
@@ -92,14 +98,26 @@ body > main {
 #workspace-header .file:has(input:disabled) { opacity: .45; pointer-events: none; }
 #export-format { font-size: 10px; color: #aebdca; letter-spacing: .02em; }
 
-#workspace-content #labs { gap: 8px; margin-bottom: 10px; }
-#workspace-content #labs button { min-height: 38px; border-radius: 4px; }
-#workspace-content #labs button[aria-pressed="false"] { background: #2b333b; border-color: transparent; }
+#workspace-content #labs { gap: 5px; margin-bottom: 8px; }
+#workspace-content #labs button { min-height: 36px; border-radius: 0; border-color: transparent;
+  background-clip: padding-box; color: #cacac6; font-weight: 400; }
+#workspace-content #labs button[aria-pressed="false"] { background: var(--hub-control-fill); }
 #workspace-content #labs button[aria-pressed="false"]::after { display: none; }
-#workspace-content #labs button[aria-pressed="false"]:enabled:hover { background: #3c4854; }
+#workspace-content #labs button[aria-pressed="false"]:enabled:hover { background: var(--control-hover); }
 
-.source,
-#result-panel { background: var(--plot-surface); border-radius: 5px; }
+#workspace-content #labs button[aria-pressed="true"] {
+  color: #101618;
+  font-weight: 550;
+  background-color: var(--lab-color);
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--lab-color) 90%, white), color-mix(in srgb, var(--lab-color) 82%, black));
+}
+#workspace-content #labs button:focus-visible { outline-offset: -2px; }
+#workspace-content #labs button[aria-pressed="true"]:focus-visible { outline-color: #101618; }
+
+.source, #chain-panel, #result-panel, #lab-frame-wrap {
+  background: var(--plot-surface);
+  border-radius: 3px;
+}
 .source > .bar {
   /* Zoom and volume edits change the tools' width. Wrap before they cover Original. */
   display: flex;
@@ -138,6 +156,11 @@ body > main {
   padding: 0;
 }
 #input-body { padding-block: 5px 0; }
+#overview, #overview-canvas, #wave, #output-wave { background: var(--plot-surface); }
+#input-body:not([data-zoomed]) #viewport {
+  border-color: transparent;
+  background: transparent;
+}
 #input-body .edit-controls, #input-body #edit-help { padding-inline: 12px; }
 #input-body #edit-help { color: #a9b7c4; }
 #input-body #length { display: none; }
@@ -175,7 +198,12 @@ body > main {
 #chain-panel .history-band:has(#history[hidden]):has(#continue-output[hidden]) { display: none; }
 #chain-panel #history:empty { min-height: 1px; padding: 0; }
 #chain-current, #result-meta { min-width: 0; overflow-wrap: anywhere; color: #b6c3cf; font-size: 12px; }
-#history button[aria-current="step"] { border-color: var(--section-accent); }
+#history button[aria-current="step"] {
+  border-color: var(--section-accent);
+  box-shadow: inset 0 0 0 1px var(--section-accent);
+  background: #4a5663;
+  color: #fff;
+}
 .route:not(:has(> :not([hidden]):not(:empty))) { display: none; }
 #curve-drawing-tools { margin-inline-end: 4px; }
 
@@ -196,8 +224,8 @@ body > main {
   overflow: auto;
   padding: 0 10px 10px;
   margin-inline-end: calc(var(--hub-rail-safe) + var(--hub-scrollbar-inset, 0px));
-  border-left: 1px solid var(--hub-control-edge);
-  background: #1e252b;
+  border-radius: 5px;
+  background: var(--plot-surface);
 }
 .inspector-head {
   position: sticky;
@@ -206,8 +234,9 @@ body > main {
   align-items: center;
   justify-content: space-between;
   min-height: 36px;
-  background: #1e252b;
-  color: var(--section-accent);
+  background: var(--plot-surface);
+  color: #e5edf4;
+  z-index: 1;
 }
 .inspector-head button { min-width: 30px; padding: 2px 7px; font-size: 16px; }
 #inspector-values { margin: 5px 0; }
@@ -219,7 +248,7 @@ body > main {
   padding: 6px 4px;
   border-bottom: 1px solid var(--hub-control-edge);
 }
-#inspector-values dt { color: #b7c4d0; font-size: 11px; overflow-wrap: anywhere; }
+#inspector-values dt { color: #bcc0bf; font-size: 12px; overflow-wrap: anywhere; }
 #inspector-values dd {
   margin: 0;
   text-align: right;
@@ -256,19 +285,20 @@ body > main {
 #play[data-icon="pending"] [data-part="pending"] { display: block; }
 #live-state { color: #aebdca; margin-inline-start: auto; }
 .workspace-transport #seek {
-  --range-rail: linear-gradient(to right, #8da9ba var(--range-progress,0%), #505b65 var(--range-progress,0%));
-  --range-thumb-width: 24px;
+  --range-rail: linear-gradient(to right, #676c70 var(--range-progress,0%), #3c4043 var(--range-progress,0%));
+  --range-thumb-width: 11px;
 }
 .workspace-transport #output-gain {
-  --range-rail: linear-gradient(#9aa9b6,#9aa9b6) center / 1px 100% no-repeat,
-    linear-gradient(to right,#505b65 var(--gain-start,50%),#8da9ba var(--gain-start,50%) var(--gain-end,50%),#505b65 var(--gain-end,50%));
+  --range-thumb-width: 11px;
+  --range-rail: linear-gradient(#aebcca,#aebcca) center / 1px 100% no-repeat,
+    linear-gradient(to right,#3c4043 var(--gain-start,50%),#676c70 var(--gain-start,50%) var(--gain-end,50%),#3c4043 var(--gain-end,50%));
 }
-.workspace-transport :is(#seek,#output-gain)::-webkit-slider-runnable-track { box-shadow: none; border-radius: 5px; }
-.workspace-transport :is(#seek,#output-gain)::-moz-range-track { box-shadow: none; border-radius: 5px; }
+.workspace-transport :is(#seek,#output-gain)::-webkit-slider-runnable-track { box-shadow: none; border-radius: 2px; height: 6px; }
+.workspace-transport :is(#seek,#output-gain)::-moz-range-track { box-shadow: none; border-radius: 2px; height: 6px; }
 .workspace-transport #output-gain-value { font-family: var(--time-font); }
 .workspace-transport .output-controls { flex-basis: 418px; }
 .workspace-transport .hub-meter-row { grid-template-columns: 10px minmax(0,1fr) 5ch; }
-.workspace-transport .hub-meter-track { background: #25323a; border-color: #647781; border-radius: 3px; }
+.workspace-transport .hub-meter-track { background: #333; border-color: #111; border-radius: 2px; height: 7px; }
 .workspace-transport .hub-meter-value { font: 10px/1 var(--time-font); color: #bac7d2; text-align: right; }
 
 @media (max-width: 760px) {
@@ -315,6 +345,25 @@ body > main {
   .source > .bar > .actions .edit-icon { width: 44px; min-height: 44px; }
 }
 
+/* Leave one stable row even before the first edit. Showing Modified and
+   Process from Here must not move the graph under a pointer. */
+@media (pointer: fine) and (min-width: 620px) {
+  #chain-panel { display: flex; align-items: flex-start; flex-wrap: wrap; column-gap: 8px; }
+  #chain-panel .chain-head { flex: none; max-width: 100%; padding-right: 0; }
+  /* Reserve the Modified badge before a drag so the saved stages stay put. */
+  #chain-panel:has(#history:not(:empty,[hidden])) .chain-head { min-width: 270px; }
+  /* Narrow Inspector layouts still need room for a stage and the action. */
+  #chain-panel .history-band { flex: 1 0 min(100%, 365px); margin: 0; align-items: center; min-width: 0; flex-wrap: nowrap; min-height: 34px; }
+  #chain-panel .history-band:has(#history:is(:empty,[hidden])) { flex-basis: 128px; }
+  #chain-panel #history { min-width: 0; padding-block: 3px; }
+  #chain-panel .history-origin { max-width: 120px; }
+  #chain-panel #continue-output { flex: none; margin-block-start: 0; }
+  #chain-panel #chain-fold:disabled { visibility: hidden; }
+}
+@media (pointer: fine) and (min-height: 901px) and (min-width: 950px) {
+  #chain-panel { padding-block: 3px; }
+}
+
 /* Short desktop windows: keep the full-size transport outside the scroll area. */
 @media (pointer: fine) and (max-height: 900px) {
   body > main { padding-block: 6px; }
@@ -335,23 +384,10 @@ body > main {
   #chain-panel { margin-bottom: 4px; }
   #draft-state { white-space: nowrap; }
 
-  /* Leave one stable row even before the first edit: showing Modified and
-     Process from Here must not move the graph under a pointer. */
   @media (min-width: 620px) {
     #workspace-header:has(#import-error:not([hidden])) {
       grid-template-areas: "brand commands warning inspector";
     }
-    #chain-panel { display: flex; align-items: flex-start; flex-wrap: wrap; column-gap: 8px; }
-    #chain-panel .chain-head { flex: none; max-width: 100%; padding-right: 0; }
-    /* Reserve the Modified badge before a drag so the saved stages stay put. */
-    #chain-panel:has(#history:not(:empty,[hidden])) .chain-head { min-width: 270px; }
-    /* Narrow Inspector layouts still need room for a stage and the action. */
-    #chain-panel .history-band { flex: 1 0 min(100%, 365px); margin: 0; align-items: center; min-width: 0; flex-wrap: nowrap; min-height: 34px; }
-    #chain-panel .history-band:has(#history:is(:empty,[hidden])) { flex-basis: 128px; }
-    #chain-panel #history { min-width: 0; padding-block: 3px; }
-    #chain-panel .history-origin { max-width: 120px; }
-    #chain-panel #continue-output { flex: none; margin-block-start: 0; }
-    #chain-panel #chain-fold:disabled { visibility: hidden; }
   }
   @media (min-width: 720px) {
     .workspace-transport { gap: 10px; }
@@ -360,7 +396,7 @@ body > main {
   }
   /* Only merge the header and transport when the warning can stay in-line
      without squeezing the seek bar or displacing the output controls. */
-  @media (min-width: 1120px) {
+  @media (min-width: 1120px) and (max-height: 800px) {
     #workspace-top { display: flex; align-items: center; gap: 10px; }
     #workspace-header { display: contents; }
     #workspace-header .workspace-actions { flex: none; }
@@ -374,4 +410,184 @@ body > main {
     #workspace-top:has(#import-error:not([hidden])) .output-controls { flex-basis: 300px; }
     #workspace-top:has(#import-error:not([hidden])) .clock-total { display: block; }
   }
+}
+
+/* Graphite controls. A slim painted rail and glyph live inside the full hit box. */
+#workspace-top {
+  position: relative;
+  isolation: isolate;
+}
+#workspace-top::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -10px calc(-7px - var(--hub-rail-safe) - var(--hub-scrollbar-inset, 0px)) -2px;
+  background: var(--transport-surface);
+  pointer-events: none;
+}
+#workspace-header h1 { font-size: 15px; letter-spacing: -.2px; }
+#workspace-header #hub-info-button { border: 0; color: var(--secondary-ink); }
+#workspace-header #inspect-toggle[aria-expanded="true"] { color: #9cc9ed; background: transparent; }
+#workspace-top .transport button, #workspace-content .workspace-fold, #inspect-close {
+  background: transparent;
+  border-color: transparent;
+  color: var(--secondary-ink);
+}
+#workspace-top .transport #play { color: #9dd4fd; }
+#workspace-top .transport button:enabled:hover, #workspace-header #hub-info-button:hover,
+#workspace-content .workspace-fold:enabled:hover, #inspect-close:hover,
+#workspace-header #inspect-toggle:hover { background: var(--control-hover); }
+#workspace-top #clock {
+  background: var(--plot-surface);
+  border-radius: 5px;
+  padding: 3px 6px;
+  letter-spacing: -.02em;
+  text-align: center;
+  box-shadow: inset 0 1px 2px #0009, 0 1px 0 #ffffff15;
+}
+#workspace-top .clock-total, #output-gain-value, .output-gain-row label { color: #aebcca; }
+.workspace-transport :is(#seek,#output-gain)::-webkit-slider-thumb {
+  height: 16px; margin-top: -5px; border-radius: 2px; box-shadow: 0 1px 3px #0008; background: #e1e8ec;
+}
+.workspace-transport :is(#seek,#output-gain)::-moz-range-thumb {
+  height: 16px; border-radius: 2px; box-shadow: 0 1px 3px #0008; background: #e1e8ec;
+}
+#hub-clip:not(.clipped) {
+  border-color: var(--hub-control-edge);
+  background: transparent;
+  color: var(--secondary-ink);
+  border-radius: 2px;
+}
+#workspace-top .hub-meter-channels { gap: 7px; }
+
+/* Centre the clock on the window regardless of the command count. On short
+   laptops retain the compact transport, and on phones use the wrapping rows. */
+@media (min-width: 761px) and (min-height: 801px),
+       (min-width: 761px) and (max-width: 1119px),
+       (min-width: 761px) and (pointer: coarse) {
+  #workspace-top {
+    --command-space: 123px;
+    --output-space: clamp(373px, 39vw, 640px);
+    --icon-space: 44px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    row-gap: 2px;
+  }
+  #workspace-header, .workspace-transport, .workspace-transport .playback-controls { display: contents; }
+  #workspace-header h1 { grid-area: 1 / 1; justify-self: start; padding-left: 8px; }
+  #workspace-header #inspect-toggle { grid-area: 1 / 3; justify-self: end; }
+  #workspace-top .transport { grid-area: 1 / 1; justify-self: end; gap: 2px; margin-right: 10px; }
+  #workspace-top #clock {
+    grid-area: 1 / 2;
+    font-size: clamp(16px, 1.65vw, 24px);
+    padding-inline: clamp(12px, 1.6vw, 24px);
+  }
+  #workspace-header #import-error { grid-area: 1 / 3; margin-inline: 12px var(--icon-space); }
+  #workspace-top:has(#cancel:not([hidden])) #import-error { margin-right: calc(82px + var(--icon-space)); }
+  #workspace-top #cancel { grid-area: 1 / 3; justify-self: end; margin-right: var(--icon-space); }
+  #workspace-header .workspace-actions { grid-area: 2 / 1; justify-self: start; gap: 2px; }
+  #workspace-top #seek {
+    grid-area: 2 / 1 / 3 / -1;
+    margin: 0 0 0 var(--command-space);
+    width: calc(100% - var(--command-space) - var(--output-space) - 16px);
+  }
+  #workspace-top .output-controls {
+    grid-area: 2 / 1 / 3 / -1;
+    justify-self: end;
+    width: var(--output-space);
+    margin: 0;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  }
+  @media (pointer: coarse) {
+    #workspace-top { --command-space: 146px; --icon-space: 50px; }
+  }
+  #workspace-top:has(#export-format:not([hidden])) { --command-space: 168px; }
+}
+#workspace-content #input-actions { gap: 4px; max-width: 100%; }
+#workspace-content :is(.shared-tools,.zoom-tools) {
+  background: transparent;
+  border-color: var(--hub-control-edge);
+  border-radius: 2px;
+  margin: 0;
+}
+#workspace-content :is(.shared-tools,.zoom-tools)>button {
+  background: transparent;
+  color: var(--primary-ink);
+  border: 0;
+  border-radius: 0;
+}
+#workspace-content :is(#undo-edit,#redo-edit,#source-reverse,#delete,#volume-reset,#restore-original,#continue-output,#grain-channel,#result-preview,#open-ir) {
+  background: var(--plot-surface);
+  color: var(--primary-ink);
+  border: 1px solid var(--hub-control-edge);
+  border-radius: 2px;
+}
+#workspace-content #grain-channel { background: var(--hub-control-fill); }
+#workspace-content :is(.shared-tools,.zoom-tools)>button:enabled:hover,
+#workspace-content :is(#undo-edit,#redo-edit,#source-reverse,#delete,#volume-reset,#restore-original,#continue-output,#result-preview,#open-ir):enabled:hover {
+  background: var(--control-hover);
+}
+#workspace-content .shared-tools>button[aria-pressed="true"] {
+  background: #9cc9ed;
+  color: #13212d;
+  box-shadow: none;
+}
+#workspace-content .fade-handle::before {
+  background: #36393a;
+  border-radius: 2px;
+  border-color: #788b97;
+}
+#workspace-content .fade-handle:hover::before { border-color: #c3e4ff; }
+#workspace-content .source-file-meta { column-gap: 7px; }
+#workspace-content .source-file-meta #metadata, #result-meta, #chain-current {
+  color: var(--secondary-ink);
+  font-variant-numeric: tabular-nums;
+}
+#chain-panel .history-band { padding-right: 10px; }
+#chain-panel .history-band:has(#history:is(:empty,[hidden])) { padding-right: 0; }
+#inspector-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 600;
+}
+#inspector-title::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--curve-color, var(--secondary-ink));
+}
+#inspect-close { font-size: 0; }
+#inspect-close::before {
+  content: "";
+  display: inline-block;
+  border: 5px solid transparent;
+  border-right: 7px solid;
+}
+#inspector-values > div { padding-inline: 0; border-color: #35393b; }
+#inspector-values > div.long-detail { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+#inspector-values > div.long-detail dd { text-align: left; font: inherit; font-size: 12px; }
+#hub-info, #hub-control-help {
+  background: var(--hub-surface);
+  color: var(--primary-ink);
+  border-color: var(--hub-control-edge);
+}
+#hub-info :is(button,select) { background-color: var(--hub-control-fill); border-color: var(--hub-control-edge); }
+@media (pointer: coarse) {
+  #workspace-content :is(#grain-channel,#restore-original,#continue-output,#volume-reset),
+  #workspace-content #curve-drawing-tools .shared-tools>button { min-height: 44px; }
+  .workspace-transport :is(#seek,#output-gain) { --range-thumb-width: 17px; }
+}
+@media (forced-colors: active) {
+  #workspace-content #labs button[aria-pressed="true"], #history button[aria-current="step"],
+  #workspace-content .shared-tools>button[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -3px; }
+  #workspace-content .workspace-fold::before { background: ButtonText; }
+}
+/* Keep all six tools in a single row beside a narrow Inspector when they fit. */
+@media (min-width: 761px) and (max-width: 950px) {
+  #work-area:has(> #inspector:not([hidden])) #labs button { min-width: 0; padding-inline: 3px; }
 }

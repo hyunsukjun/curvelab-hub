@@ -1,9 +1,9 @@
-import {createCurveLabels} from "../../../src/curve-labels.js";
-import {curveStrokeWidth} from "../../../src/curve-stroke.js";
+import {createCurveLabels} from "../../../src/curve-labels.js?v=hub-appearance1";
+import {curveStrokeWidth, curveSurface, drawHubGrid, embeddedInHub, paintHubPoint, hubPalette} from "../../../src/curve-stroke.js?v=hub-appearance1";
 import {eraseModifier, firstPointModifier, eraseAtPoint, verticalTargets} from "../../../src/curve-point-gesture.js";
 import {createSourceLoadGate, fetchDefaultSource} from "./default-source.js?v=20261029-bach1";
 import {beginVerticalGroup, moveVerticalGroup, restoreVerticalGroup, verticalGroupSuffix, drawVerticalGroupRing} from "./curve-group-edit.js?v=20261027-shift1";
-import {canvasAxisWidth, drawEditorGrid, frequencyTicks, frequencyLabel, spacedMarks, canvasLabelFont} from "./canvas-grid.js?v=20261026-graphite1";
+import {canvasAxisWidth, drawEditorGrid as drawLabGrid, frequencyTicks, frequencyLabel, spacedMarks, canvasLabelFont} from "./canvas-grid.js?v=20261026-graphite1";
 import {createSourceOverview} from "./source-overview.js?v=20261018-axis64";
 import {mountTransport} from "./common-transport.js?v=20261013-1";
 import { readAudioFile, validateAudioBuffer } from "./audio-import.js?v=20261029-input-validation1";
@@ -39,6 +39,7 @@ import {
   tailSeconds
 } from "./convolution.js?v=20261002-stereotail1";
 
+const drawEditorGrid = embeddedInHub ? drawHubGrid : drawLabGrid;
 const sourceLoadGate = createSourceLoadGate();
 let defaultResynthesisRequest = null;
 
@@ -119,11 +120,11 @@ const readouts = {
 
 const curveColors = {
   basePitch: "#6de0c0",
-  deviation: "#e34b4b",
+  deviation: hubPalette.deviation ?? "#e34b4b",
   slope: "#6fa8dc",
-  fmIndex: "#b887f4",
-  amDepth: "#e1a058",
-  ringMix: "#ec809a"
+  fmIndex: hubPalette.modulation ?? "#b887f4",
+  amDepth: hubPalette.modulation ?? "#e1a058",
+  ringMix: hubPalette.modulation ?? "#ec809a"
 };
 
 const curveLabels = {
@@ -927,7 +928,7 @@ function drawFrequency() {
 function drawCurves() {
   curveTags.frame(activeCurve, {left:curveAxisWidth, width:curvePlotWidth(), height:canvasCssHeight});
   prepareContext(ctx, canvasCssWidth, canvasCssHeight);
-  ctx.fillStyle = "#191c20";
+  ctx.fillStyle = curveSurface;
   ctx.fillRect(0, 0, canvasCssWidth, canvasCssHeight);
   drawGrid();
   Object.keys(curves).filter((name) => !Object.values(modulationCurves).includes(name) || name === modulationCurves[currentModulation()])
@@ -946,9 +947,9 @@ function drawGrid() {
 }
 
 function drawFrequencyAxis() {
-  ctx.fillStyle = "#191c20";
+  ctx.fillStyle = curveSurface;
   ctx.fillRect(0, 0, curveAxisWidth, canvasCssHeight);
-  ctx.strokeStyle = "rgba(95, 141, 177, 0.6)";
+  ctx.strokeStyle = hubPalette.axis ?? "rgba(95, 141, 177, 0.6)";
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(curveAxisWidth + 0.5, 0);
@@ -956,14 +957,14 @@ function drawFrequencyAxis() {
   ctx.stroke();
 
   ctx.font = "11px system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
-  ctx.fillStyle = "#a9b1bb";
+  ctx.fillStyle = hubPalette.tick ?? "#a9b1bb";
   ctx.textAlign = "right";
   ctx.textBaseline = "middle";
   for (const mark of spacedMarks(axisMarksForActiveCurve())) {
-    ctx.strokeStyle = "rgba(139,149,162,.18)";
+    ctx.strokeStyle = hubPalette.axis ?? "rgba(139,149,162,.18)";
     ctx.beginPath();
     ctx.moveTo(curveAxisWidth - 7, mark.y);
-    ctx.lineTo(activeCurve === "basePitch" ? canvasCssWidth - 10 : curveAxisWidth, mark.y);
+    ctx.lineTo(embeddedInHub || activeCurve === "basePitch" ? canvasCssWidth - 10 : curveAxisWidth, mark.y);
     ctx.stroke();
     ctx.fillText(mark.label, curveAxisWidth - 10, Math.min(canvasCssHeight - 8, Math.max(8, mark.y)));
   }
@@ -1042,13 +1043,17 @@ function drawCurve(name, isActive) {
   curve.forEach((point, index) => {
     const x = curveToCanvasX(point.x);
     const y = curveToCanvasY(point.y);
-    ctx.beginPath();
-    ctx.fillStyle = index === selectedPoint ? "#e8f0f6" : curveColors[name];
-    ctx.strokeStyle = "#06111c";
-    ctx.lineWidth = 2;
-    ctx.arc(x, y, index === hoverPoint ? 6.5 : 5.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+    if (embeddedInHub) {
+      paintHubPoint(ctx, x, y, curveColors[name], index === selectedPoint || index === hoverPoint);
+    } else {
+      ctx.beginPath();
+      ctx.fillStyle = index === selectedPoint ? "#e8f0f6" : curveColors[name];
+      ctx.strokeStyle = "#06111c";
+      ctx.lineWidth = 2;
+      ctx.arc(x, y, index === hoverPoint ? 6.5 : 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
     if (groupPoints.has(point)) drawVerticalGroupRing(ctx, x, y, curveColors[name], canvasCssWidth - x);
   });
   drawPointTooltip(name);

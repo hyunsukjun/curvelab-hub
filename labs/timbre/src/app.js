@@ -1,11 +1,11 @@
-import {createCurveLabels} from "../../../src/curve-labels.js";
-import {curveStrokeWidth} from "../../../src/curve-stroke.js";
+import {createCurveLabels} from "../../../src/curve-labels.js?v=hub-appearance1";
+import {curveStrokeWidth, curveSurface, drawHubGrid, embeddedInHub, paintHubPoint, hubPalette} from "../../../src/curve-stroke.js?v=hub-appearance1";
 import {eraseModifier, firstPointModifier, eraseAtPoint, verticalTargets} from "../../../src/curve-point-gesture.js";
 import {HARMONIC_BANK_PROFILE, DEFAULT_BANK_Q, bankQToNorm} from "../../../src/timbre-bandpass-bank.js";
 import {shouldPaint} from "../../../src/visual-activity.js";
 import {createSourceLoadGate, fetchDefaultSource} from "./default-source.js?v=20261029-bach1";
 import {beginVerticalGroup, moveVerticalGroup, restoreVerticalGroup, verticalGroupSuffix, drawVerticalGroupRing} from "./curve-group-edit.js?v=20261027-shift1";
-import {canvasAxisWidth, drawEditorGrid, frequencyTicks, frequencyLabel, spacedMarks, canvasLabelFont} from "./canvas-grid.js?v=20261026-graphite1";
+import {canvasAxisWidth, drawEditorGrid as drawLabGrid, frequencyTicks, frequencyLabel, spacedMarks, canvasLabelFont} from "./canvas-grid.js?v=20261026-graphite1";
 import { analyzeSourceColors, toneColor } from "./source-colors.js";
 import { summarizeChannels } from "./source-envelope.js";
 import {mountTransport} from "./common-transport.js?v=20261013-1";
@@ -13,6 +13,7 @@ import { readAudioFile, validateAudioBuffer } from "./audio-import.js?v=20261029
 import { OutputMeterAnalyzer } from "./output-meter.js?v=20260930-02";
 import { BANK_FREQUENCY_MIN_HZ, RESONATOR_FREQUENCY_MIN_HZ, RESONATOR_DEFAULTS, RESONATOR_COUNTS, BANDPASS_BANK_COUNTS, resonatorLayouts, resonatorCountFor, resonatorFrequencyFromNorm, resonatorFrequencyToNorm, resonatorDecayFromNorm, resonatorDecayToNorm, resonatorMixFromNorm } from "../../../src/timbre-resonator.js";
 
+const drawEditorGrid = embeddedInHub ? drawHubGrid : drawLabGrid;
 const sourceLoadGate = createSourceLoadGate();
 
 const fileInput = document.getElementById("fileInput");
@@ -125,7 +126,7 @@ const curveColors = {
   delayFeedback: "#8fcf7a",
   delayMix: "#6fa8dc",
   resonatorFrequency: "#67c9dc",
-  resonatorSpacing: "#6fa8dc",
+  resonatorSpacing: hubPalette.resonatorSpacing ?? "#6fa8dc",
   resonatorQ: "#f2b705",
   resonatorDecay: "#f2b705",
   resonatorMix: "#6fa8dc"
@@ -1191,13 +1192,17 @@ function drawCurve(name, curve, color, fillPoints) {
     for (let i = 0; i < curve.length; i += 1) {
       const point = curve[i];
       const position = pointScreenPosition(name, point);
-      ctx.beginPath();
-      ctx.arc(position.x, position.y, 6, 0, Math.PI * 2);
-      ctx.fillStyle = color;
-      ctx.fill();
-      ctx.strokeStyle = "#06111c";
-      ctx.lineWidth = 2;
-      ctx.stroke();
+      if (embeddedInHub) {
+        paintHubPoint(ctx, position.x, position.y, color, i === selectedPoint || i === hoveredPoint);
+      } else {
+        ctx.beginPath();
+        ctx.arc(position.x, position.y, 6, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.strokeStyle = "#06111c";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
       if (groupPoints.has(point)) drawVerticalGroupRing(ctx, position.x, position.y, color, canvasCssWidth - position.x);
       if (i === selectedPoint || i === hoveredPoint) {
         drawPointLabel(name, point, color);
@@ -1213,9 +1218,9 @@ function drawLowPassAxis() {
   const activeEffect = effectForCurve(activeCurve);
   ctx.save();
   ctx.globalAlpha = activeEffect && effects[activeEffect].enabled ? 1 : 0.52;
-  ctx.fillStyle = "#191c20";
+  ctx.fillStyle = curveSurface;
   ctx.fillRect(0, 0, axisWidth, h);
-  ctx.strokeStyle = "rgba(104, 145, 178, 0.62)";
+  ctx.strokeStyle = hubPalette.axis ?? "rgba(104, 145, 178, 0.62)";
   ctx.beginPath();
   ctx.moveTo(axisWidth + 0.5, 0);
   ctx.lineTo(axisWidth + 0.5, h);
@@ -1225,14 +1230,14 @@ function drawLowPassAxis() {
   ctx.textBaseline = "middle";
   for (const {hz,y} of labels) {
     const labelY = Math.max(10, Math.min(h - 10, y));
-    ctx.strokeStyle = "rgba(139,149,162,.18)";
+    ctx.strokeStyle = hubPalette.axis ?? "rgba(139,149,162,.18)";
     ctx.beginPath();
     ctx.moveTo(axisWidth - 8, y);
     ctx.lineTo(canvasCssWidth, y);
     ctx.stroke();
-    ctx.fillStyle = "#191c20";
+    ctx.fillStyle = curveSurface;
     ctx.fillRect(4, labelY - 9, axisWidth - 14, 18);
-    ctx.fillStyle = "#a9b1bb";
+    ctx.fillStyle = hubPalette.tick ?? "#a9b1bb";
     ctx.fillText(frequencyLabel(hz), axisWidth - 11, labelY);
   }
   ctx.restore();
@@ -1250,9 +1255,9 @@ function drawWidthAxis() {
   const activeEffect = effectForCurve(activeCurve);
   ctx.save();
   ctx.globalAlpha = activeEffect && effects[activeEffect].enabled ? 1 : 0.52;
-  ctx.fillStyle = "#191c20";
+  ctx.fillStyle = curveSurface;
   ctx.fillRect(0, 0, axisWidth, h);
-  ctx.strokeStyle = "rgba(104, 145, 178, 0.62)";
+  ctx.strokeStyle = hubPalette.axis ?? "rgba(104, 145, 178, 0.62)";
   ctx.beginPath();
   ctx.moveTo(axisWidth + 0.5, 0);
   ctx.lineTo(axisWidth + 0.5, h);
@@ -1263,14 +1268,14 @@ function drawWidthAxis() {
   for (const label of labels) {
     const y = (1 - label.value) * h;
     const labelY = Math.max(10, Math.min(h - 10, y));
-    ctx.strokeStyle = "rgba(72, 111, 143, 0.28)";
+    ctx.strokeStyle = hubPalette.axis ?? "rgba(72, 111, 143, 0.28)";
     ctx.beginPath();
     ctx.moveTo(axisWidth - 8, y);
-    ctx.lineTo(axisWidth, y);
+    ctx.lineTo(embeddedInHub ? canvasCssWidth : axisWidth, y);
     ctx.stroke();
-    ctx.fillStyle = "#191c20";
+    ctx.fillStyle = curveSurface;
     ctx.fillRect(4, labelY - 9, axisWidth - 14, 18);
-    ctx.fillStyle = "#aabccc";
+    ctx.fillStyle = hubPalette.tick ?? "#aabccc";
     ctx.fillText(label.text, axisWidth - 11, labelY);
   }
   ctx.restore();
@@ -1356,9 +1361,9 @@ function drawValueAxis() {
   const activeEffect = effectForCurve(activeCurve);
   ctx.save();
   ctx.globalAlpha = activeEffect && effects[activeEffect].enabled ? 1 : 0.52;
-  ctx.fillStyle = "#191c20";
+  ctx.fillStyle = curveSurface;
   ctx.fillRect(0, 0, axisWidth, h);
-  ctx.strokeStyle = "rgba(104, 145, 178, 0.62)";
+  ctx.strokeStyle = hubPalette.axis ?? "rgba(104, 145, 178, 0.62)";
   ctx.beginPath();
   ctx.moveTo(axisWidth + 0.5, 0);
   ctx.lineTo(axisWidth + 0.5, h);
@@ -1369,14 +1374,14 @@ function drawValueAxis() {
   for (const label of labels) {
     const y = (1 - label.value) * h;
     const labelY = Math.max(10, Math.min(h - 10, y));
-    ctx.strokeStyle = "rgba(72, 111, 143, 0.28)";
+    ctx.strokeStyle = hubPalette.axis ?? "rgba(72, 111, 143, 0.28)";
     ctx.beginPath();
     ctx.moveTo(axisWidth - 8, y);
-    ctx.lineTo(axisWidth, y);
+    ctx.lineTo(embeddedInHub ? canvasCssWidth : axisWidth, y);
     ctx.stroke();
-    ctx.fillStyle = "#191c20";
+    ctx.fillStyle = curveSurface;
     ctx.fillRect(4, labelY - 9, axisWidth - 14, 18);
-    ctx.fillStyle = "#aabccc";
+    ctx.fillStyle = hubPalette.tick ?? "#aabccc";
     ctx.fillText(label.text, axisWidth - 11, labelY);
   }
   ctx.restore();
@@ -1540,7 +1545,7 @@ function draw() {
   const h = canvasCssHeight;
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.clearRect(0, 0, w, h);
-  ctx.fillStyle = "#191c20";
+  ctx.fillStyle = curveSurface;
   ctx.fillRect(0, 0, w, h);
 
   const plotW = Math.max(1, w - axisWidth);

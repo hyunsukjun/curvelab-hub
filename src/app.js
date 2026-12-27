@@ -1,10 +1,11 @@
+import {waveformDivisions} from './curve-stroke.js?v=hub-appearance1';
 import {editorWarnings, watchEditorWarnings, showWarnings} from './hub-warnings.js';
 import {connectHubHelp} from './help-ui.js?v=mac-shell1';
 import {createControlHelp} from './control-help.js?v=hub-bank-first-point1';
 import {tooltipLanguage} from './tooltip-language.js?v=hub-bank-first-point1';
 import {labTooltipCopy} from './lab-tooltip-copy.js?v=hub-bank-first-point1';
 import {renderSavedHistory, refreshSavedHistoryTitles} from './history-ui.js?v=mac-shell1';
-import {connectWorkspacePanels} from './workspace-panels.js?v=output-wave-restore1';
+import {connectWorkspacePanels} from './workspace-panels.js?v=graphite68-1';
 import {connectOutputMeter} from './output-meter-ui.js?v=mac-shell1';
 import {granularSourceMode} from './granular-source.js';
 import {NativeTransport} from './native-transport.js';
@@ -14,13 +15,13 @@ import {HubSession} from './session.js?v=workspace-qa1';
 import {configuredOutputChannels} from './channel-output.js?v=hub-channel-output1';
 import {OUTPUT_GAIN_MIN_DB,OUTPUT_GAIN_MAX_DB,outputGainForPeak,outputGainLinear} from './output-gain.js?v=hub-live-edits1';
 import {renderJob} from './renderer.js?v=hub-bank-first-point1';
-import {connectSourceEditor} from './source-ui.js?v=compact-layout1';
+import {connectSourceEditor} from './source-ui.js?v=graphite68-1';
 import {readAudioFile,validateAudioBuffer} from '../labs/audio/src/audio-import.js';
-import {summarizeChannels,peakOf,paintWaveform} from '../labs/audio/src/waveform-view.js';
+import {summarizeChannels,peakOf,paintWaveform} from '../labs/audio/src/waveform-view.js?v=graphite68-1';
 import {analyzeSourceColors} from '../labs/audio/src/source-colors.js';
 import {createSourceOverview} from '../labs/audio/src/source-overview.js';
 import {encodeWav} from '../labs/granular/src/granular-core.js';
-const $=id=>document.getElementById(id),names=['audio','timbre','space','granular','spectral','oscillator'],colors=['#91bde9','#e2cd83','#b99be9','#da9dbf','#e0a58a','#81cdbd'];
+const $=id=>document.getElementById(id),names=['audio','timbre','space','granular','spectral','oscillator'],colors=['#91bde9','#e2cd83','#b99be9','#da9dbf','#ff7047','#28cdb0'];
 const controlHelp=createControlHelp();
 const outputGain=$('output-gain');
 outputGain.min=String(OUTPUT_GAIN_MIN_DB);
@@ -246,7 +247,7 @@ function refreshDraft(){
 function styleLabWorkspace(frame){
  const stylesheet=frame.contentDocument.createElement('link');
  stylesheet.rel='stylesheet';
- stylesheet.href=new URL('./workspace-lab.css?v=compact-labs1',import.meta.url).href;
+ stylesheet.href=new URL('./workspace-lab.css?v=graphite68-1',import.meta.url).href;
  stylesheet.onload=()=>{if(!frame.hidden)fitEditor();};
  frame.contentDocument.head.append(stylesheet);
 }
@@ -261,7 +262,7 @@ async function getFrame(lab){
   const finish=()=>{if(settled)return;try{const bridge=frame.contentWindow?.hubBridge;if(!bridge)return;const defaults=bridge.defaults();if(lab==='audio')rec.neutralSignature=signature({curves:defaults.curves,settings:defaults.extra.settings});frame.contentDocument.body.dataset.hubLab=lab;styleLabWorkspace(frame);controlHelp.connectLab(frame,lab,labTooltipCopy[lab]);watchLabEdits(lab,rec);watchEditorWarnings(frame.contentDocument,()=>{if(lab===active)refreshWarnings();});rec.defaults=defaults;settled=true;clearInterval(timer);clearTimeout(timeout);resolve(rec);}catch(error){fail(new Error(title(lab)+' editor could not initialize: '+(error.message||String(error))));}};
   const timer=setInterval(finish,80),timeout=setTimeout(()=>fail(new Error(title(lab)+' editor did not load. Retry or select another Lab.')),45000);frame.onload=finish;
  });records.set(lab,rec);$('frames').append(frame);
- frame.src=`labs/${lab}/index.html?hub=1&shell=mac-inspector1`;return rec.promise;
+ frame.src=`labs/${lab}/index.html?hub=1&shell=hub-appearance1`;return rec.promise;
 }
 async function syncEditor(){
  editorLoadController?.abort();
@@ -878,7 +879,7 @@ window.addEventListener('keydown', e => {
  $(zoomIn ? 'zoom-in' : 'zoom-out').click();
 });
 function pan(e){const r=$('overview').getBoundingClientRect(),n=packet?.channels[0].length||0;viewStart=Math.round((e.clientX-r.left)/r.width*n-n/zoom/2);draw();}$('overview').onpointerdown=e=>{if(e.button!==0)return;navigating=true;$('overview').setPointerCapture(e.pointerId);pan(e)};$('overview').onpointermove=e=>{if(navigating)pan(e)};$('overview').onpointerup=$('overview').onpointercancel=()=>navigating=false;$('overview').onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const n=packet?.channels[0].length||0;viewStart=e.key==='Home'?0:e.key==='End'?n:viewStart+(e.key==='ArrowRight'?1:-1)*n/zoom*.1;draw();};
-let raster=null,rasterKey='';function draw(){if(!session||!sourceUI||$('input-body').hidden||document.hidden)return;const cv=$('wave'),r=cv.getBoundingClientRect(),d=devicePixelRatio||1,v=viewRange(),n=packet?.channels[0].length||0,key=[lastId,v.start,v.end,r.width,r.height,!!colorsData].join(':');if(!raster||key!==rasterKey){raster=document.createElement('canvas');raster.width=Math.max(1,Math.round(r.width*d));raster.height=Math.max(1,Math.round(r.height*d));const ctx=raster.getContext('2d');if(packet&&n&&colorsData){const subset=zoom===1?peaks:summarizeChannels(packet.channels.map(c=>c.subarray(v.start,v.end)));paintWaveform(ctx,{width:r.width,height:r.height,left:64,right:12,peaks:subset,referencePeak:peakOf(peaks),duration:(v.end-v.start)/48000,timeOffset:v.start/48000,title:'Source time',colors:colorsData,colorStart:v.start/n,colorEnd:v.end/n});}else{ctx.fillStyle='#191c20';ctx.fillRect(0,0,raster.width,raster.height);}rasterKey=key;}cv.width=raster.width;cv.height=raster.height;const ctx=cv.getContext('2d');ctx.drawImage(raster,0,0);ctx.scale(d,d);sourceUI.paint(ctx,r.width,r.height,session.view());if(n&&sourceCursor>=v.start&&sourceCursor<=v.end){const x=64+(sourceCursor-v.start)/Math.max(1,v.end-v.start)*(r.width-76);ctx.strokeStyle='#edf5fa';ctx.beginPath();ctx.moveTo(x,22);ctx.lineTo(x,r.height-18);ctx.stroke();}overviewPaint({peaks,colors:colorsData,referencePeak:peakOf(peaks)});$('viewport').style.left=(n?v.start/n*100:0)+'%';$('viewport').style.width=(n?(v.end-v.start)/n*100:100)+'%';$('overview').setAttribute('aria-valuenow',String(n?Math.round(v.start/n*100):0));$('overview').setAttribute('aria-valuetext',`${(v.start/48000).toFixed(2)} to ${(v.end/48000).toFixed(2)} seconds`);$('zoom-fit').textContent=zoom===1?'Fit':`Fit · ${zoom}×`;}
+let raster=null,rasterKey='';function draw(){if(!session||!sourceUI||$('input-body').hidden||document.hidden)return;const cv=$('wave'),r=cv.getBoundingClientRect(),d=devicePixelRatio||1,v=viewRange(),n=packet?.channels[0].length||0,key=[lastId,v.start,v.end,r.width,r.height,d,!!colorsData].join(':');if(!raster||key!==rasterKey){raster=document.createElement('canvas');raster.width=Math.max(1,Math.round(r.width*d));raster.height=Math.max(1,Math.round(r.height*d));const ctx=raster.getContext('2d');if(packet&&n&&colorsData){const subset=zoom===1?peaks:summarizeChannels(packet.channels.map(c=>c.subarray(v.start,v.end)));paintWaveform(ctx,{width:r.width,height:r.height,left:64,right:12,peaks:subset,referencePeak:peakOf(peaks),duration:(v.end-v.start)/48000,timeOffset:v.start/48000,graphiteTicks:waveformDivisions(r.width-76),colors:colorsData,colorStart:v.start/n,colorEnd:v.end/n});}else{ctx.fillStyle='#191b1c';ctx.fillRect(0,0,raster.width,raster.height);}rasterKey=key;}cv.width=raster.width;cv.height=raster.height;const ctx=cv.getContext('2d');ctx.drawImage(raster,0,0);ctx.scale(d,d);sourceUI.paint(ctx,r.width,r.height,session.view());if(n&&sourceCursor>=v.start&&sourceCursor<=v.end){const x=64+(sourceCursor-v.start)/Math.max(1,v.end-v.start)*(r.width-76);ctx.strokeStyle='#edf5fa';ctx.beginPath();ctx.moveTo(x,22);ctx.lineTo(x,r.height-18);ctx.stroke();}overviewPaint({peaks,colors:colorsData,referencePeak:peakOf(peaks)});$('viewport').style.left=(n?v.start/n*100:0)+'%';$('viewport').style.width=(n?(v.end-v.start)/n*100:100)+'%';$('overview').setAttribute('aria-valuenow',String(n?Math.round(v.start/n*100):0));$('overview').setAttribute('aria-valuetext',`${(v.start/48000).toFixed(2)} to ${(v.end/48000).toFixed(2)} seconds`);$('zoom-fit').textContent=zoom===1?'Fit':`Fit · ${zoom}×`;}
 function size(h){const limit=Number($('split').getAttribute('aria-valuemax'))||editorBudget-300;const next=Math.max(100,Math.min(limit,h));if(next===waveHeight)return;editorRatio=next/editorBudget;fitEditor();}
 let resizeDrag=null;const split=$('split');
 function resetEditorHeight(){

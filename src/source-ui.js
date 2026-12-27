@@ -183,16 +183,16 @@ export function connectSourceEditor(session,repaint,getView=()=>({start:0,end:se
   const g=geom({width:w,height:h}),height=g.bottom-g.top,y=gain=>g.bottom-volumeNorm(gain)*height,points=volumePoints(state,n);
   ctx.save();ctx.beginPath();ctx.rect(g.left,g.top,g.width,height);ctx.clip();
   if(editing()){
-   ctx.fillStyle='#191c20a6';ctx.fillRect(g.left,g.top,g.width,height);
+   ctx.fillStyle='#191b1ca6';ctx.fillRect(g.left,g.top,g.width,height);
    for(const db of [6,0,-12,-24,-48]){ctx.strokeStyle=db===0?'#c3d3e361':'#9faebf29';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(g.left,y(10**(db/20)));ctx.lineTo(g.left+g.width,y(10**(db/20)));ctx.stroke();}
   }
   const anchors=[{frame:viewport.start,gain:volumeGainAt(state.volume,viewport.start)},...points.filter(p=>p.frame>viewport.start&&p.frame<viewport.end),{frame:viewport.end,gain:volumeGainAt(state.volume,viewport.end)}];
   ctx.strokeStyle='#8fc5f5';ctx.lineWidth=editing()?1.7:1.1;ctx.beginPath();anchors.forEach((p,i)=>{if(i)ctx.lineTo(x(p.frame),y(p.gain));else ctx.moveTo(x(p.frame),y(p.gain));});ctx.stroke();
   if(editing())for(const [i,p]of points.entries()){if(p.frame<viewport.start||p.frame>viewport.end)continue;ctx.beginPath();ctx.arc(x(p.frame),y(p.gain),i===selected?4.5:3.2,0,Math.PI*2);ctx.fillStyle=i===selected?'#edf4fb':'#8fc5f5';ctx.fill();}
   ctx.restore();if(!editing())return;
-  ctx.save();ctx.font='11px -apple-system, BlinkMacSystemFont, sans-serif';ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillStyle='#191c20';ctx.fillRect(0,g.top,g.left-2,height);ctx.fillStyle='#bec8d2';
+  ctx.save();ctx.font='11px -apple-system, BlinkMacSystemFont, sans-serif';ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillStyle='#191b1c';ctx.fillRect(0,g.top,g.left-2,height);ctx.fillStyle='#bec8d2';
   for(const db of (height<100?[0,-24]:[6,0,-12,-24,-48]))ctx.fillText(`${db>0?'+':''}${db} dB`,g.left-7,Math.max(g.top+7,y(10**(db/20))));ctx.fillText('−∞',g.left-7,g.bottom-5);
-  const p=points[selected];if(p){ctx.fillStyle='#191c20';ctx.fillRect(0,0,w,21);ctx.fillStyle='#e1e8ef';ctx.textAlign='left';ctx.fillText(`Source volume · ${volumeLabel(p.gain)} · ${(p.frame/(v.current.sampleRate||48000)).toFixed(3)} s`,8,12);}
+  const p=points[selected];if(p){ctx.fillStyle='#191b1c';ctx.fillRect(0,0,w,21);ctx.fillStyle='#e1e8ef';ctx.textAlign='left';ctx.fillText(`Source volume · ${volumeLabel(p.gain)} · ${(p.frame/(v.current.sampleRate||48000)).toFixed(3)} s`,8,12);}
   ctx.restore();
  }
  return {render,paint,get busy(){return pending;},get dragging(){return !!gesture;},get tool(){return latched?volumeTool:null;},setTool(tool){if(pending||gesture||!editable())return false;latched=tool!==null;volumeTool=tool||'pen';refresh();toolChanged(tool);return true;}};

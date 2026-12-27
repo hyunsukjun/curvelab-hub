@@ -1,20 +1,23 @@
 /* Presentation for the embedded editors. The standalone editor styles stay separate. */
-html, body[data-hub-lab] { background: #21262c !important; }
+html, body[data-hub-lab], body[data-hub-lab] .app { background: #272829 !important; }
 /* The embedded Granular editor can be narrower than its standalone window. */
 html:has(body[data-hub-lab="granular"]) { min-width: 0; }
-body[data-hub-lab="granular"] #durationInput { margin-inline: 0; }
+body[data-hub-lab] #durationInput { margin-inline: 0; }
 body[data-hub-lab="space"] :is(.roomControls, .roomControls label, #reverbDecay) { min-width: 0; }
 body[data-hub-lab] {
-  --cl-surface-control: #303840;
-  --cl-edge-rest: #3a444e;
+  --cl-surface-control: #36393a;
+  --cl-edge-rest: #494b4b;
+  --cl-ink: #e6e5e0;
+  --cl-secondary: #bcc0bf;
+  --cl-hover: #484b4b;
 }
-body[data-hub-lab] .app,
 body[data-hub-lab] .app .editor,
 body[data-hub-lab] .app .editor :is(.workspace,.curveStack,.legend,.effectBar,.parameterBar,.currentValues,.durationPanel,.roomControls,.controlBand,.sourceBand,.impulseBand,.modulationInfo,.chainDiagram,.spatialPanel,.voiceDetails,.valueDetails,.valueStrip,.parameterLegend) {
-  background: #21262c !important;
+  background: #191b1c !important;
 }
+body[data-hub-lab] .editor,
 body[data-hub-lab] .editor :is(.canvasFrame,.curveStack,.workspace) canvas {
-  border-radius: 4px;
+  border-radius: 3px;
 }
 
 /* The Hub Inspector displays the live values from the embedded editors. */
@@ -51,6 +54,10 @@ body[data-hub-lab] .editor :is(.parameterBar, .roomControls) {
   border: 0;
 }
 body[data-hub-lab] .editor .parameterBar { grid-column: 1 / -1; }
+body[data-hub-lab="timbre"] .resonatorLayout { font-size: 12px; }
+body[data-hub-lab="timbre"] #resonatorCount { min-width: 62px; }
+/* Keep the Spectral toolbar in normal flow when its actions wrap in WebKit. */
+body[data-hub-lab="spectral"] .editor { display: block; }
 body[data-hub-lab="oscillator"] .editor .controlBand {
   border-inline: 0;
   padding-inline: 0 !important;
@@ -128,6 +135,178 @@ body[data-hub-lab="oscillator"] .editor .controlBand {
       & #trackedMultipliersField { grid-template-columns: auto 100px; }
       & #trackedMultipliers { width: 100%; min-width: 0; }
       & .compactField:has(#trackedModulation) { grid-template-columns: auto 64px; }
+    }
+  }
+}
+
+/* Mac Graphite. Keep iframe overrides separate from the six original themes.
+   Layered important rules take precedence over their ID-specific button skins. */
+body[data-hub-lab="audio"] #stretchMode, #positionMode, #basePitchMode, #shiftMode, #flangerMode,
+[data-module="shift"], [data-effect="flanger"] { --curve-control-color: #6de0c0; }
+body[data-hub-lab="spectral"] #stretchMode, #pitchMode, #highpassMode, #pitchLowMode, #flangerRateParam,
+[data-module="stretch"], [data-effect="highpass"] { --curve-control-color: #eb6f75; }
+#panMode, #pitchHighMode, #delayMode, #flangerDepthParam, #chorusDepthParam,
+[data-effect="delay"] { --curve-control-color: #b887f4; }
+#combMode, #combDelayParam, #flangerDelayParam, #chorusDelayParam, #delayTimeParam,
+#bankQParam, #resonatorDecayParam, [data-effect="comb"] { --curve-control-color: #f2b705; }
+#sizeMode, #slopeMode, #lowpassMode, #bandpassWidthParam, #combMixParam, #flangerMixParam,
+#chorusMixParam, #delayMixParam, #resonatorMixParam, [data-effect="lowpass"] { --curve-control-color: #6fa8dc; }
+#directionMode { --curve-control-color: #66d2ff; }
+#distanceMode { --curve-control-color: #ff7468; }
+#reverbMode { --curve-control-color: #a982ff; }
+#spreadMode { --curve-control-color: #f2bd52; }
+#densityMode { --curve-control-color: #a8d66d; }
+#bandpassMode, #bandpassCenterParam, #combFeedbackParam, #flangerFeedbackParam, #chorusRateParam,
+#delayFeedbackParam, [data-effect="bandpass"] { --curve-control-color: #8fcf7a; }
+#chorusMode, [data-effect="chorus"] { --curve-control-color: #d99058; }
+#bankMode, #resonatorMode, #resonatorFrequencyParam, [data-effect="resonator"] { --curve-control-color: #67c9dc; }
+#deviationMode { --curve-control-color: #f58d90; }
+#modulationCurveMode, #bankSpacingParam { --curve-control-color: #c4a5ff; }
+#blurMode, [data-module="blur"] { --curve-control-color: #dab877; }
+#harmonicityMode, [data-module="harmonicity"] { --curve-control-color: #b595ef; }
+#freezeMode, [data-module="freeze"] { --curve-control-color: #79c9f0; }
+.soundModes, .waveformButton { --curve-control-color: #80cdbf; }
+
+@layer embedded-graphite {
+  .editor {
+    color: var(--cl-ink) !important;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif !important;
+  }
+  .editor :is(.compactField, .roomControls, .durationPanel, .parameterBar, .spatialHeader, label) {
+    color: var(--cl-secondary) !important;
+  }
+  .editor :is(output, .durationPanel strong) { color: var(--cl-ink) !important; }
+  .editor :is(button:not(.chainBlock), select, input:not([type=range])) {
+    background: var(--cl-surface-control) !important;
+    border: 1px solid transparent !important;
+    border-radius: 2px !important;
+    color: #cac9c4 !important;
+    box-shadow: none !important;
+    font-weight: 500 !important;
+  }
+  .editor :is(#resetButton, #clearCurveButton) {
+    background: transparent !important;
+    border-color: var(--cl-edge-rest) !important;
+    font-size: 12px !important;
+  }
+  .editor :is(button:not(.chainBlock, .active), select):enabled:hover {
+    background-color: var(--cl-hover) !important;
+    color: var(--cl-ink) !important;
+  }
+  .editor :is(button, select, input):focus-visible {
+    outline: 2px solid #a9cfff !important;
+    outline-offset: -2px !important;
+  }
+  .editor :is(.curveMode, .effectModule).active:not(.bypassed):focus-visible {
+    outline-color: #131b23 !important;
+    outline-offset: -4px !important;
+  }
+  .editor :is(.curveMode, .effectChain > .effectModule) {
+    background-clip: padding-box !important;
+    padding-block: 0 !important;
+    border-block-width: 2px !important;
+  }
+  .editor :is(.curveMode, .effectChain > .effectModule).active:not(.bypassed) {
+    background-color: var(--curve-control-color) !important;
+    color: #131b23 !important;
+    font-weight: 600 !important;
+  }
+  .editor :is(.curveMode, .effectChain > .effectModule).enabled:not(.active) {
+    box-shadow: inset 0 -2px var(--curve-control-color) !important;
+  }
+  .editor :is(.curveMode, .effectChain > .effectModule).active.bypassed {
+    color: var(--curve-control-color) !important;
+    box-shadow: inset 0 0 0 1px var(--curve-control-color) !important;
+  }
+  .editor :is(.parameterButton, .waveformButton, .soundModes > button).active {
+    background-color: #515b60 !important;
+    background-color: color-mix(in srgb, var(--curve-control-color) 32%, var(--cl-surface-control)) !important;
+    color: #fff !important;
+  }
+  .editor #durationInput { accent-color: #6de0c0 !important; }
+  .editor #reverbDecay { accent-color: #b99ae7 !important; }
+
+  /* A long description must not intercept a click on the next parameter.
+     Preserve the original focus, hover and Escape handlers. */
+  .parameterHelp {
+    border-color: var(--cl-edge-rest) !important;
+    border-radius: 4px !important;
+    background: #272829 !important;
+    color: var(--cl-ink) !important;
+    pointer-events: none;
+  }
+  @supports (top: anchor(--plot top)) {
+    .editor :is(#curveCanvas, #waveCanvas) { anchor-name: --plot; }
+    .parameterHelp {
+      top: anchor(--plot top) !important;
+    }
+  }
+
+  .chainDiagram { counter-reset: chain-stage; }
+  .chainDiagram :is(.chainTerminal, .chainBlock:not(.dragTarget)) {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    color: var(--cl-secondary) !important;
+  }
+  .chainDiagram .chainBlock:not([hidden]) {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 6px;
+    border-radius: 2px !important;
+    padding-inline: 6px !important;
+    min-width: 0 !important;
+    color: var(--cl-ink) !important;
+  }
+  .chainDiagram .chainBlock::before {
+    content: counter(chain-stage);
+    counter-increment: chain-stage;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--curve-control-color);
+    color: #131b23;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .chainDiagram .chainBlock:enabled:hover { background: var(--cl-hover) !important; }
+  .chainDiagram .chainTerminal { min-width: 0 !important; padding-inline: 6px !important; }
+
+  /* Allow the context row to keep measuring against the true button position. */
+  @media (min-width: 1040px) {
+    .editor :is(.modeButtons, .effectChain, .sourceBand)::before {
+      content: "Curve";
+      box-sizing: border-box;
+      padding-left: 47px;
+      flex: none;
+      color: #f2cf71;
+      font-size: 12px;
+      font-weight: 650;
+      align-self: center;
+      pointer-events: none;
+    }
+    .editor .channelTools::before {
+      content: "Render";
+      color: var(--cl-secondary);
+      font-size: 12px;
+      pointer-events: none;
+    }
+    body[data-hub-lab="oscillator"] .modeButtons::before { content: none; }
+    body[data-hub-lab="oscillator"] :is(.controlBand, .modeButtons) { padding-left: 95px !important; }
+    .editor .durationPanel { padding-inline: 47px 12px !important; }
+    .editor .curveActions { margin-right: 12px !important; }
+    body[data-hub-lab="granular"] .legend { grid-template-columns: minmax(0, 1fr) auto; }
+  }
+  @media (forced-colors: active) {
+    .editor button.active { border-color: Highlight !important; }
+    .editor button.enabled:not(.active) { text-decoration: underline; }
+  }
+  @media (pointer: coarse) {
+    .editor :is(#clearCurveButton, #resetButton, select, #durationInput, #reverbDecay, .chainBlock) {
+      min-height: 44px !important;
     }
   }
 }

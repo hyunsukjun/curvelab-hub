@@ -1,9 +1,9 @@
-import {createCurveLabels} from "../../../src/curve-labels.js";
-import {curveStrokeWidth} from "../../../src/curve-stroke.js";
+import {createCurveLabels} from "../../../src/curve-labels.js?v=hub-appearance1";
+import {curveStrokeWidth, curveSurface, drawHubGrid, embeddedInHub, paintHubPoint, hubPalette, curveTimeDivisions} from "../../../src/curve-stroke.js?v=hub-appearance1";
 import {eraseModifier, firstPointModifier, eraseAtPoint, verticalTargets} from "../../../src/curve-point-gesture.js";
 import {createSourceLoadGate, fetchDefaultSource} from "./default-source.js?v=20261029-bach1";
 import {beginVerticalGroup, moveVerticalGroup, restoreVerticalGroup, verticalGroupSuffix, drawVerticalGroupRing} from "./curve-group-edit.js?v=20261027-shift1";
-import {canvasAxisWidth, drawEditorGrid, frequencyTicks, frequencyLabel, spacedMarks, canvasLabelFont} from "./canvas-grid.js?v=20261026-graphite1";
+import {canvasAxisWidth, drawEditorGrid as drawLabGrid, frequencyTicks, frequencyLabel, spacedMarks, canvasLabelFont} from "./canvas-grid.js?v=20261026-graphite1";
 import {mountTransport} from "./common-transport.js?v=20261013-1";
 import { readAudioFile, validateAudioBuffer } from "./audio-import.js?v=20261029-input-validation1";
 import { renderFeedback } from "./render-feedback.js?v=20261030-peak1";
@@ -16,6 +16,7 @@ import { OutputMeterAnalyzer } from "./output-meter.js?v=20261001-playback1";
 import {fillNoiseIntervals} from "./demo-sources.js?v=20261001-demo2";
 import {moduleOrder,defaultEnabled,effectiveCurves,appendToChain,removeFromChain,moveInChain} from "./module-routing.js?v=20261005-chain-drag1";
 
+const drawEditorGrid = embeddedInHub ? drawHubGrid : drawLabGrid;
 const sourceLoadGate = createSourceLoadGate();
 const OUTPUT_PEAK_ERROR = "Playback output was invalid. Playback stopped; open another file or retry.";
 let previousPeakErrorLabel = null;
@@ -432,16 +433,16 @@ function drawParameterScale() {
     ctx.font = tick.emphasis
       ? "500 11px system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
       : "400 11px system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
-    ctx.fillStyle = tick.emphasis ? "rgba(232, 240, 246, 0.96)" : "rgba(170, 188, 204, 0.78)";
-    ctx.strokeStyle = tick.emphasis ? "rgba(95, 141, 177, 0.6)" : "rgba(72, 111, 143, 0.28)";
+    ctx.fillStyle = hubPalette.tick ?? (tick.emphasis ? "rgba(232, 240, 246, 0.96)" : "rgba(170, 188, 204, 0.78)");
+    ctx.strokeStyle = hubPalette.axis ?? (tick.emphasis ? "rgba(95, 141, 177, 0.6)" : "rgba(72, 111, 143, 0.28)");
     ctx.lineWidth = tick.emphasis ? 1.6 : 1;
     ctx.fillText(tick.label, left - 9, textY);
     ctx.beginPath();
     ctx.moveTo(left - 5, y);
-    ctx.lineTo(tick.emphasis ? left + width : left, y);
+    ctx.lineTo(embeddedInHub || tick.emphasis ? left + width : left, y);
     ctx.stroke();
   }
-  ctx.strokeStyle = "rgba(104, 145, 178, 0.62)";
+  ctx.strokeStyle = hubPalette.axis ?? "rgba(104, 145, 178, 0.62)";
   ctx.beginPath();
   ctx.moveTo(left, 0);
   ctx.lineTo(left, height);
@@ -473,13 +474,18 @@ function drawCurve(name, fillPoints) {
   if (fillPoints) {
     const groupPoints = new Set(getVerticalPoints());
     for (const point of curve) {
-      ctx.beginPath();
-      ctx.arc(left + (point.x * w), (1 - point.y) * h, 6, 0, Math.PI * 2);
-      ctx.fillStyle = color;
-      ctx.fill();
-      ctx.strokeStyle = "#06111c";
-      ctx.lineWidth = 2;
-      ctx.stroke();
+      if (embeddedInHub) {
+        paintHubPoint(ctx, left + point.x * w, (1 - point.y) * h, color,
+          curve[selectedPoint] === point || curve[hoveredIndex()] === point);
+      } else {
+        ctx.beginPath();
+        ctx.arc(left + (point.x * w), (1 - point.y) * h, 6, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.strokeStyle = "#06111c";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
       if (groupPoints.has(point)) drawVerticalGroupRing(ctx, left + point.x * w, (1 - point.y) * h, color, canvasCssWidth - (left + point.x * w));
     }
   }
@@ -556,7 +562,7 @@ function draw() {
   const { left, width: w, height: h } = getPlotBounds();
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.clearRect(0, 0, canvasWidth, h);
-  ctx.fillStyle = "#191c20";
+  ctx.fillStyle = curveSurface;
   ctx.fillRect(0, 0, canvasWidth, h);
 
   // Quiet background grid; retain scales, points and curve contrast.
@@ -568,8 +574,9 @@ function draw() {
   drawParameterScale();
   drawCurves();
   if (buffer) {
-    ctx.fillStyle = "#aabccc"; ctx.font = "11px system-ui"; ctx.textAlign = "center";
-    for (let x = 128; x < w - 30; x += 128) ctx.fillText(`${(buffer.duration * x / w).toFixed(1)} s`, left + x, h - 9);
+    ctx.fillStyle = hubPalette.tick ?? "#aabccc"; ctx.font = "11px system-ui"; ctx.textAlign = "center";
+    const tickStep = embeddedInHub ? w / curveTimeDivisions(w) : 128;
+    for (let x = tickStep; x < w - 30; x += tickStep) ctx.fillText(`${(buffer.duration * x / w).toFixed(1)} s`, left + x, h - 9);
   }
 
   if (buffer) {

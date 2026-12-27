@@ -1,9 +1,9 @@
-import {createCurveLabels} from "../../../src/curve-labels.js";
-import {curveStrokeWidth} from "../../../src/curve-stroke.js";
+import {createCurveLabels} from "../../../src/curve-labels.js?v=hub-appearance1";
+import {curveStrokeWidth, curveSurface, drawHubGrid, embeddedInHub, paintHubPoint, hubPalette} from "../../../src/curve-stroke.js?v=hub-appearance1";
 import {eraseModifier, firstPointModifier, eraseAtPoint, verticalTargets} from "../../../src/curve-point-gesture.js";
 import {shouldPaint} from "../../../src/visual-activity.js";
 import {createSourceLoadGate, fetchDefaultSource} from "./default-source.js?v=20261029-bach1";
-import {canvasAxisWidth, drawEditorGrid, frequencyTicks, frequencyLabel, spacedMarks, canvasLabelFont} from "./canvas-grid.js?v=20261026-graphite1";
+import {canvasAxisWidth, drawEditorGrid as drawLabGrid, frequencyTicks, frequencyLabel, spacedMarks, canvasLabelFont} from "./canvas-grid.js?v=20261026-graphite1";
 import { analyzeSourceColors } from "./source-colors.js";
 import { canvasType } from "./canvas-typography.js?v=20261015-1";
 import { createSourceEditor } from "./source-editor.js?v=20261028-volume-line1";
@@ -28,6 +28,7 @@ import {
 } from "./transform-core.js?v=20261003-01";
 import { OutputMeterAnalyzer } from "./output-meter.js?v=20260929-04";
 
+const drawEditorGrid = embeddedInHub ? drawHubGrid : drawLabGrid;
 const sourceLoadGate = createSourceLoadGate();
 
 const fileInput = document.getElementById("fileInput");
@@ -582,17 +583,18 @@ function drawParameterScale() {
     ctx.font = tick.emphasis
       ? canvasType.majorTick
       : canvasType.tick;
-    ctx.fillStyle = tick.emphasis ? "rgba(232, 240, 246, 0.96)" : "rgba(185, 193, 203, 0.9)";
-    ctx.strokeStyle = tick.emphasis ? "rgba(160, 170, 182, 0.35)" : "rgba(139, 149, 162, 0.18)";
+    ctx.fillStyle = hubPalette.tick ?? (tick.emphasis ? "rgba(232, 240, 246, 0.96)" : "rgba(185, 193, 203, 0.9)");
+    ctx.strokeStyle = hubPalette.axis ?? (tick.emphasis ? "rgba(160, 170, 182, 0.35)" : "rgba(139, 149, 162, 0.18)");
     ctx.lineWidth = tick.emphasis ? 1.6 : 1;
     ctx.fillText(tick.label, left - 9, textY);
+    if (embeddedInHub && tick.normalSpeed) ctx.strokeStyle = hubPalette.reference;
     ctx.setLineDash(tick.normalSpeed ? [4, 4] : []);
     ctx.beginPath();
     ctx.moveTo(left - 5, y);
-    ctx.lineTo(tick.emphasis || tick.normalSpeed ? left + width : left, y);
+    ctx.lineTo(embeddedInHub || tick.emphasis || tick.normalSpeed ? left + width : left, y);
     ctx.stroke();
   }
-  ctx.strokeStyle = "rgba(160, 170, 182, 0.4)";
+  ctx.strokeStyle = hubPalette.axis ?? "rgba(160, 170, 182, 0.4)";
   ctx.beginPath();
   ctx.moveTo(left, 0);
   ctx.lineTo(left, height);
@@ -625,13 +627,18 @@ function drawCurve(curve, color, fillPoints, curveName) {
   if (fillPoints) {
     const verticalPoints = new Set(getVerticalPoints());
     for (const point of curve) {
-      ctx.beginPath();
-      ctx.arc(left + (point.x * w), plotY(curveName, point.y) * h, 6, 0, Math.PI * 2);
-      ctx.fillStyle = color;
-      ctx.fill();
-      ctx.strokeStyle = "#191c20";
-      ctx.lineWidth = 2;
-      ctx.stroke();
+      if (embeddedInHub) {
+        paintHubPoint(ctx, left + point.x * w, plotY(curveName, point.y) * h, color,
+          curve[selectedPoint] === point || (hoverPoint?.curveName === curveName && curve[hoverPoint.pointIndex] === point));
+      } else {
+        ctx.beginPath();
+        ctx.arc(left + (point.x * w), plotY(curveName, point.y) * h, 6, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.strokeStyle = "#191c20";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
       if (verticalPoints.has(point)) {
         ctx.beginPath();
         // Keep the group ring inside the existing right plot padding.
@@ -790,7 +797,7 @@ function draw() {
   const { left, width: w, height: h } = getPlotBounds();
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.clearRect(0, 0, canvasWidth, h);
-  ctx.fillStyle = "#191c20";
+  ctx.fillStyle = curveSurface;
   ctx.fillRect(0, 0, canvasWidth, h);
 
   // Audio-only visual trial: soften background grid without dimming curves or labels.

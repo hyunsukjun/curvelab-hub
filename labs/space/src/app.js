@@ -1,5 +1,5 @@
-import {createCurveLabels} from "../../../src/curve-labels.js";
-import {curveStrokeWidth} from "../../../src/curve-stroke.js";
+import {createCurveLabels} from "../../../src/curve-labels.js?v=hub-appearance1";
+import {curveStrokeWidth, curveSurface, drawHubGrid, embeddedInHub, paintHubPoint, hubPalette} from "../../../src/curve-stroke.js?v=hub-appearance1";
 import {eraseModifier, firstPointModifier, eraseAtPoint, verticalTargets} from "../../../src/curve-point-gesture.js";
 import {shouldPaint} from "../../../src/visual-activity.js";
 import {prepareHrtf, createPreviewPosition} from './preview-spatial.js?v=20261030-entry-history1';
@@ -7,7 +7,7 @@ import {schedulePreviewEnvelope, releasePreviewEnvelope} from './preview-envelop
 import {createSourceLoadGate, fetchDefaultSource} from "./default-source.js?v=20261029-bach1";
 import {beginVerticalGroup, moveVerticalGroup, restoreVerticalGroup, verticalGroupSuffix, drawVerticalGroupRing} from "./curve-group-edit.js?v=20261027-shift1";
 import { BOUNDARY_SECONDS } from "./playback-boundary.js";
-import {canvasAxisWidth, drawEditorGrid, frequencyTicks, frequencyLabel, spacedMarks, canvasLabelFont} from "./canvas-grid.js?v=20261026-graphite1";
+import {canvasAxisWidth, drawEditorGrid as drawLabGrid, frequencyTicks, frequencyLabel, spacedMarks, canvasLabelFont} from "./canvas-grid.js?v=20261026-graphite1";
 import {analyzeSourceColors} from "./source-colors.js";
 import {summarizeChannels,paintEnvelope,peakOf,paintToneLegend} from "./source-envelope.js";
 import { roomSend } from './reverb-core.js?v=20261014-room2';
@@ -19,6 +19,7 @@ import { prepareRenderBuffer, RENDER_SAMPLE_RATE } from "./render-preparation.js
 import { getSpeakerLayout } from "./speaker-layout.js?v=20260926-03";
 import { OutputMeterAnalyzer } from "./output-meter.js?v=20260930-02";
 
+const drawEditorGrid = embeddedInHub ? drawHubGrid : drawLabGrid;
 const sourceLoadGate = createSourceLoadGate();
 
 const fileInput = document.getElementById("fileInput");
@@ -92,10 +93,10 @@ const meterClipButton = document.getElementById("meterClipButton");
 
 const colors = {
   direction: "#66d2ff",
-  distance: "#ff4b3e",
+  distance: hubPalette.distance ?? "#ff4b3e",
   reverb: "#A982FF",
   bg: "#222830",
-  paper: "#191c20",
+  paper: curveSurface,
   grid: "rgba(139, 149, 162, 0.18)",
   text: "#e8f0f6",
   ink: "#aabccc",
@@ -1182,7 +1183,7 @@ function drawCurveGrid() {
   curveCtx.textBaseline = "middle";
   curveCtx.fillStyle = "rgba(5, 11, 18, 0.34)";
   curveCtx.fillRect(0, 0, axisWidth, h);
-  curveCtx.strokeStyle = "rgba(72, 111, 143, 0.46)";
+  curveCtx.strokeStyle = hubPalette.axis ?? "rgba(72, 111, 143, 0.46)";
   curveCtx.beginPath();
   curveCtx.moveTo(axisWidth, plotPaddingTop);
   curveCtx.lineTo(axisWidth, plotBottom);
@@ -1209,12 +1210,12 @@ function drawDirectionAxis(width) {
     const value = rotation * 360;
     const y = valueToY(value);
     const label = formatRotationAxisLabel(rotation);
-    curveCtx.strokeStyle = rotation === 0 ? "rgba(123, 164, 196, 0.58)" : "rgba(72, 111, 143, 0.2)";
+    curveCtx.strokeStyle = hubPalette.axis ?? (rotation === 0 ? "rgba(123, 164, 196, 0.58)" : "rgba(72, 111, 143, 0.2)");
     curveCtx.beginPath();
     curveCtx.moveTo(axisWidth, y);
-    curveCtx.lineTo(rotation === 0 ? width - 18 : axisWidth + 5, y);
+    curveCtx.lineTo(embeddedInHub || rotation === 0 ? width - 18 : axisWidth + 5, y);
     curveCtx.stroke();
-    curveCtx.fillStyle = rotation === 0 ? "rgba(232, 240, 246, 0.96)" : "rgba(170, 188, 204, 0.78)";
+    curveCtx.fillStyle = hubPalette.tick ?? (rotation === 0 ? "rgba(232, 240, 246, 0.96)" : "rgba(170, 188, 204, 0.78)");
     curveCtx.font = canvasLabelFont;
     curveCtx.textAlign = "right";
     curveCtx.fillText(label, axisWidth - 12, y);
@@ -1235,12 +1236,12 @@ function drawDistanceAxis(width) {
   ];
   for (const mark of marks) {
     const y = valueToY(mark.value, "distance");
-    curveCtx.strokeStyle = mark.value === 0.5 ? "rgba(95, 141, 177, 0.48)" : "rgba(72, 111, 143, 0.24)";
+    curveCtx.strokeStyle = hubPalette.axis ?? (mark.value === 0.5 ? "rgba(95, 141, 177, 0.48)" : "rgba(72, 111, 143, 0.24)");
     curveCtx.beginPath();
     curveCtx.moveTo(axisWidth, y);
-    curveCtx.lineTo(axisWidth + 5, y);
+    curveCtx.lineTo(embeddedInHub ? width - 18 : axisWidth + 5, y);
     curveCtx.stroke();
-    curveCtx.fillStyle = mark.strong ? "rgba(232, 240, 246, 0.94)" : "rgba(170, 188, 204, 0.74)";
+    curveCtx.fillStyle = hubPalette.tick ?? (mark.strong ? "rgba(232, 240, 246, 0.94)" : "rgba(170, 188, 204, 0.74)");
     curveCtx.font = mark.strong ? "500 11px system-ui, sans-serif" : canvasLabelFont;
     curveCtx.textAlign = "right";
     curveCtx.fillText(mark.label, axisWidth - 12, y);
@@ -1271,12 +1272,17 @@ function drawCurveLine(name, color) {
   const groupPoints = new Set(getVerticalPoints());
   points.forEach((point, index) => {
     const screen = curveToCanvas(point, name);
-    curveCtx.fillStyle = color;
-    curveCtx.beginPath();
-    curveCtx.arc(screen.x, screen.y, 6, 0, Math.PI * 2);
-    curveCtx.fill();
+    if (embeddedInHub) {
+      paintHubPoint(curveCtx, screen.x, screen.y, color,
+        hoveredIndex() === index || (selectedPoint?.curve === name && selectedPoint.index === index));
+    } else {
+      curveCtx.fillStyle = color;
+      curveCtx.beginPath();
+      curveCtx.arc(screen.x, screen.y, 6, 0, Math.PI * 2);
+      curveCtx.fill();
+    }
     if (groupPoints.has(point)) drawVerticalGroupRing(curveCtx, screen.x, screen.y, color, canvasSizes.curve.width - screen.x);
-    if (index !== 0 && index !== points.length - 1) {
+    if (!embeddedInHub && index !== 0 && index !== points.length - 1) {
       curveCtx.strokeStyle = "rgba(5, 11, 18, 0.86)";
       curveCtx.lineWidth = 2;
       curveCtx.stroke();

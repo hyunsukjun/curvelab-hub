@@ -1,3 +1,5 @@
+import {lanePaint, requestOutputTones} from './output-tones.js?v=graphite68-1';
+import {waveformDivisions} from './curve-stroke.js?v=hub-appearance1';
 import {stageName} from './history-ui.js?v=mac-shell1';
 
 const $ = id => document.getElementById(id);
@@ -22,6 +24,7 @@ export function connectWorkspacePanels({layout, refresh, prepareResult}) {
   let resultOpen = true;
   let chainOpen = true;
   let result, envelope, envelopePacket, pendingPacket;
+  let tones, cancelTones;
   let visibleGain = 1;
   let cursorSeconds = 0;
   let paintFrame = 0;
@@ -81,12 +84,16 @@ export function connectWorkspacePanels({layout, refresh, prepareResult}) {
 
   function updateInspector(editor, lab, active) {
     if (inspector.hidden || document.hidden) return;
+    const curve = active && editor?.querySelector('canvas[data-active-label]')?.dataset;
+    const heading = curve?.activeLabel || lab || 'Inspector';
+    const color = curve?.activeColor || '';
     const rows = [['Lab', lab]];
     if (active && editor) {
       for (const readout of editor.querySelectorAll('.currentValues .readout')) {
         if (readout.hidden || editor.defaultView.getComputedStyle(readout).display === 'none') continue;
         const label = readout.querySelector('span')?.textContent.trim();
         const value = readout.querySelector('strong,output')?.textContent.trim();
+        if (label === 'Editing' && value === heading) continue;
         if (label && value) rows.push([label, value]);
       }
       for (const [label, selector] of inspectorDetails[lab] ?? []) {
@@ -98,23 +105,45 @@ export function connectWorkspacePanels({layout, refresh, prepareResult}) {
         if (value) rows.push([label, value]);
       }
     }
-    const signature = JSON.stringify(rows);
+    const signature = JSON.stringify([heading, color, rows]);
     if (signature === inspectorText) return;
     inspectorText = signature;
+    const title = $('inspector-title');
+    if (title.textContent !== heading) title.textContent = heading;
+    title.style.setProperty('--curve-color', color);
     $('inspector-values').replaceChildren(...rows.map(([label, value]) => {
       const row = document.createElement('div');
       const name = document.createElement('dt');
       const data = document.createElement('dd');
       name.textContent = label;
       data.textContent = value;
+      if (value.length > 17) row.className = 'long-detail';
       row.append(name, data);
       return row;
     }));
   }
 
+  function syncTones() {
+    if (resultWave.hidden || document.hidden || !result || result !== envelopePacket) {
+      cancelTones?.();
+      cancelTones = null;
+      return;
+    }
+    if (tones || cancelTones) return;
+    const packet = result;
+    cancelTones = requestOutputTones(packet, colors => {
+      if (packet !== result) return;
+      tones = colors;
+      cancelTones = null;
+      queuePaint();
+    });
+  }
+
   function updateResult(next, seconds, gain, {canPrepare, preparing}) {
     const packet = next?.exportPacket || next?.packet;
     if (result !== packet) {
+      cancelTones?.();
+      tones = cancelTones = null;
       result = packet;
       envelope = envelopePacket = pendingPacket = null;
       context?.clearRect(0, 0, canvas.width, canvas.height);
@@ -134,7 +163,10 @@ export function connectWorkspacePanels({layout, refresh, prepareResult}) {
     resultFold.disabled = !packet;
     resultWave.hidden = !packet || !resultOpen;
     resultFold.setAttribute('aria-expanded', String(!resultWave.hidden));
-    if (wasVisible !== !resultWave.hidden) layout();
+    if (wasVisible !== !resultWave.hidden) {
+      layout();
+      syncTones();
+    }
     if (resultWave.hidden || document.hidden) return;
     if (packet !== envelopePacket && packet !== pendingPacket) void summarize(packet);
     if (gain !== visibleGain) queuePaint();
@@ -188,6 +220,7 @@ export function connectWorkspacePanels({layout, refresh, prepareResult}) {
     envelopePacket = packet;
     envelope = lanes;
     queuePaint();
+    syncTones();
   }
 
   function updateCursor(duration) {
@@ -216,10 +249,10 @@ export function connectWorkspacePanels({layout, refresh, prepareResult}) {
     canvas.width = Math.max(1, Math.round(width * scale));
     canvas.height = Math.max(1, Math.round(height * scale));
     context.scale(scale, scale);
-    context.font = '11px system-ui';
-    context.strokeStyle = '#33414b';
-    context.fillStyle = '#b7c4d0';
-    const ticks = Math.max(2, Math.min(8, Math.floor(span / 80)));
+    context.font = '500 11px system-ui';
+    context.strokeStyle = '#33393c';
+    context.fillStyle = '#aebcca';
+    const ticks = waveformDivisions(span);
     for (let i = 0; i <= ticks; i++) {
       const x = left + span * i / ticks;
       context.beginPath();
@@ -234,16 +267,16 @@ export function connectWorkspacePanels({layout, refresh, prepareResult}) {
     for (let ch = 0; ch < packet.channels.length; ch++) {
       const middle = laneHeight * (ch + .5);
       const level = laneHeight * .46;
-      context.fillStyle = '#b7c4d0';
+      context.fillStyle = '#aebcca';
       context.fillText(packet.channels.length === 2 ? 'LR'[ch] : String(ch + 1), left - 12, middle + 4);
-      context.strokeStyle = '#425260';
+      context.strokeStyle = '#373d40';
       context.beginPath();
       context.moveTo(left, middle);
       context.lineTo(right, middle);
       context.stroke();
       const lane = envelope?.[ch];
       if (!lane) continue;
-      context.fillStyle = ch ? '#8ab9df' : '#83d7c7';
+      context.fillStyle = lanePaint(context, tones?.[ch], ch, left, right);
       context.beginPath();
       const count = lane.length / 2;
       const clip = value => Math.max(-1, Math.min(1, value * visibleGain));
@@ -256,7 +289,11 @@ export function connectWorkspacePanels({layout, refresh, prepareResult}) {
   }
   new ResizeObserver(queuePaint).observe(canvas);
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) refresh();
+    syncTones();
+    if (!document.hidden) {
+      refresh();
+      queuePaint();
+    }
   });
   return {setChain, updateInspector, updateResult};
 }

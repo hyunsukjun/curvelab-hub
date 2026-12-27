@@ -1,9 +1,9 @@
-import {createCurveLabels} from "../../../src/curve-labels.js";
-import {curveStrokeWidth} from "../../../src/curve-stroke.js";
+import {createCurveLabels} from "../../../src/curve-labels.js?v=hub-appearance1";
+import {curveStrokeWidth, curveSurface, drawHubGrid, embeddedInHub, paintHubPoint, hubPalette} from "../../../src/curve-stroke.js?v=hub-appearance1";
 import {eraseModifier, firstPointModifier, eraseAtPoint, verticalTargets} from "../../../src/curve-point-gesture.js";
 import {createSourceLoadGate, fetchDefaultSource} from "./default-source.js?v=20261029-bach1";
 import {beginVerticalGroup, moveVerticalGroup, restoreVerticalGroup, verticalGroupSuffix, drawVerticalGroupRing} from "./curve-group-edit.js?v=20261027-shift1";
-import {canvasAxisWidth, drawEditorGrid, frequencyTicks, frequencyLabel, spacedMarks, canvasLabelFont} from "./canvas-grid.js?v=20261026-graphite1";
+import {canvasAxisWidth, drawEditorGrid as drawLabGrid, frequencyTicks, frequencyLabel, spacedMarks, canvasLabelFont} from "./canvas-grid.js?v=20261026-graphite1";
 import {analyzeSourceColors} from "./source-colors.js";
 import {summarizeChannels,paintEnvelope,peakOf,paintToneLegend} from "./source-envelope.js?v=hub-source-waveform1";
 import {mountTransport} from "./common-transport.js?v=20261013-1";
@@ -19,8 +19,8 @@ import {
 } from "./granular-core.js";
 import { OutputMeterAnalyzer } from "./output-meter.js?v=20260930-01";
 
+const drawEditorGrid = embeddedInHub ? drawHubGrid : drawLabGrid;
 const sourceLoadGate = createSourceLoadGate();
-const embeddedInHub = window.parent !== window && new URLSearchParams(location.search).get("hub") === "1";
 
 const fileInput = document.getElementById("fileInput");
 const fileStatus = document.getElementById("fileStatus");
@@ -68,9 +68,9 @@ const readouts = {
 
 const curveColors = {
   position: "#6de0c0",
-  spread: "#f2b705",
+  spread: hubPalette.spread ?? "#f2b705",
   size: "#6fa8dc",
-  density: "#f4a261",
+  density: hubPalette.density ?? "#f4a261",
   pitchLow: "#eb6f75",
   pitchHigh: "#b887f4"
 };
@@ -511,16 +511,16 @@ function drawParameterScale() {
     ctx.font = tick.emphasis
       ? "500 11px system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
       : "400 11px system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
-    ctx.fillStyle = tick.emphasis ? "rgba(232, 240, 246, 0.96)" : "rgba(170, 188, 204, 0.82)";
-    ctx.strokeStyle = tick.emphasis ? "rgba(95, 141, 177, 0.6)" : "rgba(72, 111, 143, 0.28)";
+    ctx.fillStyle = hubPalette.tick ?? (tick.emphasis ? "rgba(232, 240, 246, 0.96)" : "rgba(170, 188, 204, 0.82)");
+    ctx.strokeStyle = hubPalette.axis ?? (tick.emphasis ? "rgba(95, 141, 177, 0.6)" : "rgba(72, 111, 143, 0.28)");
     ctx.lineWidth = tick.emphasis ? 1.6 : 1;
     ctx.fillText(tick.label, left - 9, textY);
     ctx.beginPath();
     ctx.moveTo(left - 5, y);
-    ctx.lineTo(tick.emphasis ? left + width : left, y);
+    ctx.lineTo(embeddedInHub || tick.emphasis ? left + width : left, y);
     ctx.stroke();
   }
-  ctx.strokeStyle = "rgba(104, 145, 178, 0.62)";
+  ctx.strokeStyle = hubPalette.axis ?? "rgba(104, 145, 178, 0.62)";
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(left, 0);
@@ -552,13 +552,18 @@ function drawCurve(name, fillPoints, alpha = 1) {
   if (fillPoints) {
     const groupPoints = new Set(getVerticalPoints());
     for (const point of curve) {
-      ctx.beginPath();
-      ctx.arc(left + (point.x * w), (1 - point.y) * h, 6, 0, Math.PI * 2);
-      ctx.fillStyle = color;
-      ctx.fill();
-      ctx.strokeStyle = "#06111c";
-      ctx.lineWidth = 2;
-      ctx.stroke();
+      if (embeddedInHub) {
+        paintHubPoint(ctx, left + point.x * w, (1 - point.y) * h, color,
+          curve[selectedPoint] === point || curve[hoveredIndex()] === point);
+      } else {
+        ctx.beginPath();
+        ctx.arc(left + (point.x * w), (1 - point.y) * h, 6, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.strokeStyle = "#06111c";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
       if (groupPoints.has(point)) drawVerticalGroupRing(ctx, left + point.x * w, (1 - point.y) * h, color, canvasCssWidth - (left + point.x * w));
     }
   }
@@ -607,7 +612,7 @@ function draw() {
   const h = canvasCssHeight;
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.clearRect(0, 0, w, h);
-  ctx.fillStyle = "#191c20";
+  ctx.fillStyle = curveSurface;
   ctx.fillRect(0, 0, w, h);
   const plot = getPlotBounds();
   drawCanvasGrid(ctx, plot.left, plot.width, h);
@@ -640,7 +645,7 @@ function drawSourceWindow() {
   const plot = getSourcePlotBounds();
   const key=`${w}:${h}:${scale}:${plot.left}:${plot.width}`;
   if(!sourceRaster||sourceRaster.key!==key||sourceRaster.waveform!==waveform||sourceRaster.colors!==sourceColors){
-    const image=document.createElement('canvas');image.width=Math.ceil(w*scale);image.height=Math.ceil(h*scale);const c=image.getContext('2d');c.setTransform(scale,0,0,scale,0,0);c.fillStyle='#191c20';c.fillRect(0,0,w,h);drawCanvasGrid(c,plot.left,plot.width,h);
+    const image=document.createElement('canvas');image.width=Math.ceil(w*scale);image.height=Math.ceil(h*scale);const c=image.getContext('2d');c.setTransform(scale,0,0,scale,0,0);c.fillStyle=curveSurface;c.fillRect(0,0,w,h);drawCanvasGrid(c,plot.left,plot.width,h);
     paintEnvelope(c,waveform,sourceColors?.[0],plot.left,plot.width,h*.52,h*.34,scale,peakOf([waveform]),embeddedInHub ? '#8faebf' : null);
     sourceRaster={key,waveform,colors:sourceColors,image};
   }

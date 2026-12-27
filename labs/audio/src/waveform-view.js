@@ -15,16 +15,20 @@ export function summarizeChannels(channels, buckets=16000) {
 }
 export function peakOf(peaks){let peak=0;for(const lane of peaks)for(const p of lane)peak=Math.max(peak,p);return peak;}
 export function visualGain(referencePeak){return 1/Math.max(.00001,referencePeak);}
-export function paintWaveform(ctx,{width,height=128,left=canvasAxisWidth,right=8,peaks=[],duration=0,referencePeak=1,color='#8bc9ff',title='',hint='',position=0,hover=null,timeOffset=0,colors=null,colorStart=0,colorEnd=1}) {
+export function paintWaveform(ctx,{width,height=128,left=canvasAxisWidth,right=8,peaks=[],duration=0,referencePeak=1,color='#8bc9ff',title='',hint='',position=0,hover=null,timeOffset=0,colors=null,colorStart=0,colorEnd=1,graphiteTicks=0}) {
+  const graphite=graphiteTicks>0;
   const scale=globalThis.devicePixelRatio||1,w=Math.max(1,width-left-right),top=24,bottom=height-19;
-  ctx.setTransform(scale,0,0,scale,0,0);ctx.clearRect(0,0,width,height);ctx.fillStyle='#191c20';ctx.fillRect(0,0,width,height);
+  ctx.setTransform(scale,0,0,scale,0,0);ctx.clearRect(0,0,width,height);ctx.fillStyle=graphite?'#191b1c':'#191c20';ctx.fillRect(0,0,width,height);
   ctx.font=canvasType.tick;
   const timeLabel=i=>`${(timeOffset+duration*i).toFixed(duration<10?3:2)} s`;
   const labelWidth=Math.max(ctx.measureText(timeLabel(0)).width,ctx.measureText(timeLabel(1)).width);
-  const divisions=Math.max(1,Math.min(w<680?4:10,Math.floor(w/(labelWidth+16))));ctx.strokeStyle='rgba(139,149,162,.18)';ctx.lineWidth=1;
+  const divisions=Math.max(1,graphiteTicks||Math.min(w<680?4:10,Math.floor(w/(labelWidth+16))));ctx.strokeStyle=graphite?'#33393c':'rgba(139,149,162,.18)';ctx.lineWidth=1;
   for(let i=0;i<=divisions;i++){const x=left+w*i/divisions;ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,bottom);ctx.stroke();}
   ctx.fillStyle='#a9b1bb';ctx.font=canvasType.section;ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillText(title,10,12);
-  if(width>340){const g=ctx.createLinearGradient(width-66,0,width-8,0);g.addColorStop(0,toneColor(150));g.addColorStop(.5,toneColor(1100));g.addColorStop(1,toneColor(8000));ctx.fillStyle=g;ctx.fillRect(width-66,9,58,5);ctx.fillStyle='#a9b1bb';ctx.font=canvasType.hint;ctx.textAlign='right';ctx.fillText('Source tone',width-72,12);ctx.textAlign='left';}
+  if(graphite){
+    ctx.font='500 11px system-ui';ctx.fillStyle='#bccbd5';ctx.textAlign='right';
+    ctx.fillText('Waveform',width-right-4,12);ctx.textAlign='left';
+  }else if(width>340){const g=ctx.createLinearGradient(width-66,0,width-8,0);g.addColorStop(0,toneColor(150));g.addColorStop(.5,toneColor(1100));g.addColorStop(1,toneColor(8000));ctx.fillStyle=g;ctx.fillRect(width-66,9,58,5);ctx.fillStyle='#a9b1bb';ctx.font=canvasType.hint;ctx.textAlign='right';ctx.fillText('Source tone',width-72,12);ctx.textAlign='left';}
   const hintX=Math.max(left+150,ctx.measureText(title).width+24);
   ctx.font=canvasType.hint;
   if(w>550 && hintX+ctx.measureText(hint).width<=width-right-150)ctx.fillText(hint,hintX,12);
@@ -32,7 +36,7 @@ export function paintWaveform(ctx,{width,height=128,left=canvasAxisWidth,right=8
   const gain=visualGain(referencePeak),laneHeight=(bottom-top)/2,amplitude=laneHeight*.44;
   for(let channel=0;channel<2;channel++){
     const lane=peaks[channel]||peaks[0],mid=top+laneHeight*(channel+.5);
-    ctx.fillStyle='#a9b1bb';ctx.fillText(channel?'R':'L',12,mid);
+    ctx.fillStyle=graphite?'#aebcca':'#a9b1bb';ctx.fillText(channel?'R':'L',graphite?left-19:12,mid);
     ctx.strokeStyle='rgba(146,171,190,.25)';ctx.beginPath();ctx.moveTo(left,mid);ctx.lineTo(left+w,mid);ctx.stroke();
     if(!lane?.length || !colors)continue;
     const spectrum=colors?.[channel]||colors?.[0];
@@ -56,7 +60,7 @@ export function paintWaveform(ctx,{width,height=128,left=canvasAxisWidth,right=8
     ctx.closePath();ctx.fill();
 
   }
-  ctx.fillStyle='#a9b1bb';ctx.font=canvasType.tick;
+  ctx.fillStyle=graphite?'#aebcca':'#a9b1bb';ctx.font=graphite?'500 11px system-ui':canvasType.tick;
   for(let i=0;i<=divisions;i++){ctx.textAlign=i===0?'left':i===divisions?'right':'center';ctx.fillText(`${(timeOffset+duration*i/divisions).toFixed(duration<10?3:2)} s`,left+w*i/divisions,height-7);}
   ctx.textAlign='left';
   if(hover!==null){ctx.save();ctx.setLineDash([3,4]);ctx.strokeStyle='#b4e4ff';ctx.beginPath();ctx.moveTo(left+w*hover,top);ctx.lineTo(left+w*hover,bottom);ctx.stroke();ctx.restore();}
