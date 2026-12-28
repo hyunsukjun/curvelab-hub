@@ -56,6 +56,44 @@ body[data-hub-lab] .editor :is(.parameterBar, .roomControls) {
 body[data-hub-lab] .editor .parameterBar { grid-column: 1 / -1; }
 body[data-hub-lab="timbre"] .resonatorLayout { font-size: 12px; }
 body[data-hub-lab="timbre"] #resonatorCount { min-width: 62px; }
+
+/* The standalone Timbre layout fills a tall viewport. Inside the Hub that
+   viewport is the previous frame height, not the minimum content height. */
+body[data-hub-lab="timbre"] .app { height: auto !important; }
+body[data-hub-lab="timbre"] .editor {
+  --timbre-params-height: 36px;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr);
+  /* Keep the plot stationary even when the current effect has no subcontrols. */
+  grid-template-rows: auto minmax(var(--timbre-params-height), auto) auto auto;
+  row-gap: 0;
+}
+body[data-hub-lab="timbre"] .editor > .effectBar {
+  min-height: 0;
+  padding-block: 5px;
+}
+body[data-hub-lab="timbre"] .editor > .parameterBar {
+  grid-row: 2;
+  justify-self: start;
+  width: max-content;
+  max-width: 100%;
+}
+body[data-hub-lab="timbre"] .editor > .canvasFrame { grid-row: 3; }
+body[data-hub-lab="timbre"] .editor > .chainDiagram {
+  grid-row: 4;
+  min-height: 50px; /* Empty Input/Output row matches a populated chain. */
+}
+@media (max-width: 510px) {
+  body[data-hub-lab="timbre"] .editor { --timbre-params-height: 74px; }
+}
+@media (pointer: coarse) {
+  body[data-hub-lab="timbre"] .editor { --timbre-params-height: 48px; }
+  body[data-hub-lab="timbre"] .editor > .chainDiagram { min-height: 60px; }
+}
+@media (pointer: coarse) and (max-width: 540px) {
+  body[data-hub-lab="timbre"] .editor { --timbre-params-height: 98px; }
+}
+
 /* Keep the Spectral toolbar in normal flow when its actions wrap in WebKit. */
 body[data-hub-lab="spectral"] .editor { display: block; }
 body[data-hub-lab="oscillator"] .editor .controlBand {

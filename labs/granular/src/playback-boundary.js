@@ -1,15 +1,15 @@
 // Shared transport boundary contract: 10 ms, linear, after DSP/limiting.
 export const BOUNDARY_SECONDS = 0.010;
-export function boundaryGain(frame, length, rate) {
+export function boundaryGain(frame, length, rate, windowedStart = false) {
   const span = Math.max(1, Math.min(Math.round(rate * BOUNDARY_SECONDS), Math.floor((length - 1) / 2)));
-  return Math.max(0, Math.min(1, frame / span, (length - 1 - frame) / span));
+  return Math.max(0, Math.min(1, windowedStart ? 1 : frame / span, (length - 1 - frame) / span));
 }
-export function fadeOutput(channels, rate) {
+export function fadeOutput(channels, rate, { windowedStart = false } = {}) {
   const length = channels[0]?.length || 0;
   const span = Math.min(length, Math.round(rate * BOUNDARY_SECONDS) + 1);
   for (const channel of channels) {
-    for (let i = 0; i < span; i++) channel[i] *= boundaryGain(i, length, rate);
-    for (let i = Math.max(span, length - span); i < length; i++) channel[i] *= boundaryGain(i, length, rate);
+    for (let i = 0; i < span; i++) channel[i] *= boundaryGain(i, length, rate, windowedStart);
+    for (let i = Math.max(span, length - span); i < length; i++) channel[i] *= boundaryGain(i, length, rate, windowedStart);
   }
   return channels;
 }

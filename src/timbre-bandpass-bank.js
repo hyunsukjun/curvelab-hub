@@ -96,7 +96,7 @@ function layoutRatio(layout, index, count) {
   return index + 1;
 }
 
-export function createBandpassBank(rate, count, layout, emphasizeLowHarmonics = false, profile = null) {
+export function createBandpassBank(rate, count, layout, emphasizeLowHarmonics = false, profile = null, moving = false) {
   if (!BANDPASS_BANK_COUNTS.includes(count)) throw new RangeError('Unsupported Bandpass Bank count.');
   const hasBrightness = usesBassFloor(profile) || profile === STEEP_BRIGHT_PROFILE || profile === ORIGINAL_BRIGHT_PROFILE;
   const harmonicProfile = hasBrightness || profile === ORIGINAL_HARMONIC_PROFILE;
@@ -113,7 +113,7 @@ export function createBandpassBank(rate, count, layout, emphasizeLowHarmonics = 
       else if (layout === 'odd') weight = Math.min(1, Math.sqrt(5 / ratio));
     }
     return {ratio, weight,
-      a1: 0, a2: 0, a3: 0, level: 0,
+      a1: 0, a2: 0, a3: 0, level: 0, drive: 1,
       left: {s1: 0, s2: 0}, right: {s1: 0, s2: 0}};
   });
   // At neutral spacing duplicate filters add coherently, not in quadrature.
@@ -128,8 +128,32 @@ export function createBandpassBank(rate, count, layout, emphasizeLowHarmonics = 
     }
   }
   const brightness = voiced && hasBrightness ? createBrightnessBand(rate, profile !== ORIGINAL_BRIGHT_PROFILE) : null;
+  // Keep the historical profiles (including Two Octaves) on their original path.
+  const currentProfile = profile === HARMONIC_BANK_PROFILE && (voiced || clearLayout);
   return {bands, brightness, clearLayout, bassBandwidthFloor: usesBassFloor(profile), rate, normalization: piano ? 1 : normalization, piano,
+    currentProfile, gateExcitation: currentProfile && moving, maximumSuppression: 0,
     frequency: 0, q: 0, spacing: 0.5, smooth: 1 - Math.exp(-1 / (0.01 * rate))};
+}
+
+export function bankMakeupGain(bank, inputRms, outputRms, peak) {
+  // Measure both channels together, including the tail only in the peak bound.
+  if (!(inputRms > 1e-5 && outputRms > 1e-7 && peak > 0)) return 1;
+  const fullGain = Math.max(1, Math.min(inputRms / outputRms, 10 ** (-1 / 20) / peak, 10 ** (48 / 20)));
+  if (!bank.currentProfile) return fullGain;
+
+  const ease = t => t * t * (3 - 2 * t);
+  let gain = fullGain;
+  // When moving bands close, ease down over the last 20 dB above the output floor.
+  if (bank.maximumSuppression > 0 && outputRms < 1e-6) {
+    const t = Math.log10(outputRms / 1e-7);
+    gain = fullGain ** (1 - bank.maximumSuppression * (1 - ease(t)));
+  }
+  // Across the first 2 dB at either RMS floor, prevent a one-step +48 dB jump.
+  const margin = Math.min(inputRms / 1e-5, outputRms / 1e-7);
+  if (margin < 10 ** (2 / 20)) {
+    gain = Math.min(gain, fullGain ** ease(10 * Math.log10(margin)));
+  }
+  return gain;
 }
 
 export function tuneBandpassBank(bank, frequency, q, spacing = 0.5) {
@@ -166,6 +190,13 @@ export function tuneBandpassBank(bank, frequency, q, spacing = 0.5) {
     b.a1 = 1 / (1 + g * (g + k));
     b.a2 = g * b.a1;
     b.a3 = g * b.a2;
+    if (bank.gateExcitation) {
+      // Fade only new excitation over 44.5–45% of the sample rate. Let the
+      // stored resonance decay instead of reappearing when a band returns.
+      const u = Math.min(1, Math.max(0, (0.45 * bank.rate - hz) / (0.005 * bank.rate)));
+      b.drive = u * u * (3 - 2 * u);
+      bank.maximumSuppression = Math.max(bank.maximumSuppression, 1 - b.drive);
+    }
     b.level = k * b.weight * bank.normalization * (1 - fade * fade * (3 - 2 * fade));
   }
 }
@@ -182,7 +213,7 @@ function bandOutput(input, b, channel) {
 
 export function filterBankChannel(input, bank, channel) {
   let wet = 0;
-  for (const band of bank.bands) wet += bandOutput(input, band, channel);
+  for (const band of bank.bands) wet += bandOutput(input * band.drive, band, channel);
   if (!bank.brightness) return wet;
   let bright = bandOutput(input, bank.brightness, channel);
   for (const stage of bank.brightness.highpass) {

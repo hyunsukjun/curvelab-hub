@@ -43,6 +43,11 @@ body > main {
   gap: 10px;
 }
 #workspace-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+/* The first Timbre edit clears the ready message. Keep that one-line
+   footprint (4px inset + 18px text) so the plot and Output do not jump. */
+#work-area:has(#labs [data-lab="timbre"][aria-pressed="true"]):has(+ .status-line[hidden]) {
+  margin-block-end: 22px;
+}
 #workspace-scroll { min-width: 0; }
 #workspace-content #lab-frame-wrap { min-height: 0; }
 #workspace-top {
@@ -360,6 +365,18 @@ body > main {
   #chain-panel .history-origin { max-width: 120px; }
   #chain-panel #continue-output { flex: none; margin-block-start: 0; }
   #chain-panel #chain-fold:disabled { visibility: hidden; }
+}
+/* With no stages, the first Timbre edit reveals Process from Here. Keep
+   that action next to the title if it fits, or reserve its own row. */
+@media (pointer: coarse), (max-width: 619px) {
+  #workspace-content:has(#labs [data-lab="timbre"][aria-pressed="true"]) #chain-panel:has(#history:empty) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    & .chain-head { min-width: min(100%, 290px); }
+    & .history-band { flex: 1 0 min(100%, 172px); margin: 0; min-height: 48px; align-items: center; }
+    & #continue-output { margin-block-start: 0; }
+  }
 }
 @media (pointer: fine) and (min-height: 901px) and (min-width: 950px) {
   #chain-panel { padding-block: 3px; }

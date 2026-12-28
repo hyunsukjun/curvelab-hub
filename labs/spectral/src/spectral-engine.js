@@ -2,7 +2,7 @@ import {SpectralBlur,neutralBlurCurve} from './spectral-blur.js?v=20260929-trans
 import {SpectralShift,neutralShiftCurve} from './spectral-shift.js?v=20261003-chain4';
 import {SpectralStretch,neutralStretchCurve} from './spectral-stretch.js?v=20261002-harmonic-freeze1';
 import {SpectralHarmonicity,neutralHarmonicityCurve} from './spectral-harmonicity.js?v=20261002-harmonic-freeze1';
-import {SpectralFreeze,neutralFreezeCurve} from './spectral-freeze.js?v=20261002-harmonic-freeze1';
+import {SpectralFreeze,neutralFreezeCurve} from './spectral-freeze.js?v=hub-dsp92a';
 import {moduleOrder} from './module-routing.js?v=20261003-chain4';
 import {NeutralSTFT} from './spectral-core.js?v=20261003-chain4';
 

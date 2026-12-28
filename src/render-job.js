@@ -32,27 +32,39 @@ function outputPacket(result){
 export async function processPacket(lab,p,spec,{signal,onProgress,reference=false,cooperative=true}={}){
  const audio=audioBuffer(p);let out;
  if(lab==='audio'||lab==='timbre'){
-  const m=await import(`../labs/${lab}/src/offline-render.js?v=hub-bank-first-point1`);
-  out=await m.renderOffline({audioBuffer:audio,...spec,pcmOnly:true,signal,onProgress});
+  const m=await import(`../labs/${lab}/src/offline-render.js?v=hub-dsp92a`);
+  out=await m.renderOffline({audioBuffer:audio,...spec,pcmOnly:true,cooperative,signal,onProgress});
   return {rendered:true,sampleRate:out.sampleRate,channels:[out.left,out.right],boundary:'Existing 48k output / 10ms fade'};
  }
  if(lab==='granular'){
   const source=prepareGranularSource(p,spec.sourceChannel);
   const selected={...audio,numberOfChannels:1,getChannelData:()=>source.samples};
   const m=reference?await import('../labs/granular/src/reference-offline-render.js')
-   :await import('../labs/granular/src/offline-render.js?v=hub-long-output1');
+   :await import('../labs/granular/src/offline-render.js?v=hub-dsp92a');
   out=await m.renderGranular({audioBuffer:selected,...spec,signal,onProgress,pcmOnly:!reference});
  }else if(lab==='space'){
   if(p.sampleRate!==48000)throw new Error('Space handoff requires the current 48 kHz project input.');
-  const m=await import(`../labs/space/src/${reference?'reference-':''}offline-render.js`);
-  let captured=null;globalThis.__hubCapture=(channels,sampleRate)=>captured={channels,sampleRate};
-  try{const wav=m.renderSpatialWav(audio,spec.direction,spec.distance,spec.format,spec.bypassed,spec.roomSettings);out={blob:new Blob([wav],{type:'audio/wav'}),hubSamples:captured?.channels};}finally{delete globalThis.__hubCapture;}
+  const args=[audio,spec.direction,spec.distance,spec.format,spec.bypassed,spec.roomSettings];
+  if(reference){
+   const {renderSpatialWav}=await import('../labs/space/src/reference-offline-render.js');
+   return {blob:new Blob([renderSpatialWav(...args)],{type:'audio/wav'})};
+  }
+  const {renderSpatialPCM}=await import('../labs/space/src/offline-render.js?v=hub-dsp92a');
+  out={hubSamples:renderSpatialPCM(...args)};
  }else if(lab==='spectral'){
-  const m=await import(`../labs/spectral/src/${reference?'reference-':''}offline-render.js`);
-  out=await m.renderOffline({audioBuffer:audio,...spec,signal,onProgress});
+  if(!reference&&!cooperative&&!signal&&p.sampleRate===48000){
+   // Already running inside the cancellable render worker. Avoid a second
+   // worker, input/output clones and an unused intermediate WAV.
+   const {renderSpectralPCM}=await import('../labs/spectral/src/render-pcm.js?v=hub-dsp92a');
+   out=renderSpectralPCM(p.channels,spec,onProgress);
+  }else{
+   const m=reference?await import('../labs/spectral/src/reference-offline-render.js')
+    :await import('../labs/spectral/src/offline-render.js?v=hub-dsp92a');
+   out=await m.renderOffline({audioBuffer:audio,...spec,signal,onProgress});
+  }
  }else if(lab==='oscillator'){
   if(spec.settings.soundMode==='resynthesis'){
-   const {trackedResynthesis}=await import('./tracked-resynthesis.js');
+   const {trackedResynthesis}=await import('./tracked-resynthesis.js?v=hub-dsp92a');
    const {finishOscillatorOutput}=await oscillatorRender();
    const channels=await trackedResynthesis(p,spec.settings,{signal,onProgress,cooperative});
    out=await finishOscillatorOutput({channels,signal,onProgress,cooperative,pcmOnly:!reference});

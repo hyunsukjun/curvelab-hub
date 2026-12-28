@@ -1,5 +1,5 @@
 import {partialLimit} from '../labs/oscillator/src/voice-counts.js';
-import {TOP_HZ, topGain, sourceWave} from './resynthesis-wave.js';
+import {TOP_HZ, topGain, sourceWave, plainWave, sineFM} from './resynthesis-wave.js?v=hub-dsp92a';
 // The source provides measurements only. All audio comes from the tracked voices.
 import {FFT} from '../labs/oscillator/src/fft.js';
 import {
@@ -38,6 +38,19 @@ function explainedByWindow(bin, peak, real, imag) {
   return error < .04 * observed;
 }
 
+// Use the difference only if averaging the channels loses over 20 dB.
+// Decide once per render, never hop by hop. The RMS and pan stay unchanged.
+function analysisPolarity(left, right, end) {
+  if (left === right) return 1;
+  let mid = 0, side = 0;
+  for (let i = 0; i < end; i++) {
+    const sum = left[i] + right[i], diff = left[i] - right[i];
+    mid += sum * sum;
+    side += diff * diff;
+  }
+  return side > 100 * mid ? -1 : 1;
+}
+
 class PeakAnalyzer {
   constructor() {
     this.fft = new FFT(SIZE);
@@ -46,13 +59,13 @@ class PeakAnalyzer {
     this.magnitude = new Float64Array(SIZE / 2 + 1);
   }
 
-  peaks(left, right, center, count) {
+  peaks(left, right, center, count, polarity) {
     const {real, imag, magnitude} = this;
     real.fill(0);
     imag.fill(0);
     const start = center - WINDOW / 2;
     for (let i = Math.max(0, -start); i < Math.min(WINDOW, left.length - start); i++) {
-      real[i] = (left[start + i] + right[start + i]) * .5 * hann[i];
+      real[i] = (left[start + i] + polarity * right[start + i]) * .5 * hann[i];
     }
     this.fft.transform(real, imag);
     let maximum = 0;
@@ -81,14 +94,14 @@ class PeakAnalyzer {
   }
 }
 
-function matchPeaks(voices, peaks) {
+function matchPeaks(voices, peaks, tails) {
   const pairs = [];
   for (const voice of voices) {
     voice.peak = null;
     if (!voice.active) continue;
     for (const peak of peaks) {
-      const cost = Math.abs(voice.hz - peak.hz) / (12 + .035 * peak.hz);
-      if (cost <= 1) pairs.push({voice, peak, cost});
+      const distance = Math.abs(voice.hz - peak.hz), limit = 12 + .035 * peak.hz;
+      if (distance <= limit) pairs.push({voice, peak, cost: distance / limit});
     }
   }
   pairs.sort((a,b) => a.cost - b.cost);
@@ -98,12 +111,24 @@ function matchPeaks(voices, peaks) {
     voice.peak = peak;
     used.add(peak);
   }
-  const free = voices.filter(v => !v.active);
-  let slot = 0;
+  let free = 0, retiring = 0, tailCount = 0;
   for (const peak of peaks) {
-    if (slot === free.length) break;
-    if (!used.has(peak)) free[slot++].peak = peak;
+    if (used.has(peak)) continue;
+    while (free < voices.length && voices[free].active) free++;
+    if (free < voices.length) {
+      voices[free++].peak = peak;
+      continue;
+    }
+    // Peaks are capped at the voice count. Each remaining arrival can
+    // reuse an unmatched slot while its old tone fades out for one hop.
+    while (voices[retiring].peak) retiring++;
+    const voice = voices[retiring++];
+    Object.assign(tails[tailCount++], voice);
+    voice.active = false;
+    voice.phase = voice.modPhase = voice.amplitude = 0;
+    voice.peak = peak;
   }
+  return tailCount;
 }
 
 function sourceRms(left, right, center) {
@@ -125,19 +150,24 @@ export async function trackedResynthesis(packet, settings, {signal, onProgress, 
   if (!analysis?.partials?.length) throw new Error('No analyzed source partials.');
   const reference = clamp(analysis.fundamentalEstimate, 20, 4000);
   const waveform = settings.waveform || 'sine', mode = settings.modulationMode || 'off';
+  const unmodulated = mode === 'off' ? plainWave(waveform) : null;
+  const sineModulation = waveform === 'sine' && mode === 'fm';
   const modRatio = clamp(Number(settings.modulationRatio) || 1, .25, 8);
   const multipliers = settings.sourceLayout === 'multiplier' ? parseMultipliers(settings.multiplierText) : null;
   const count = partialLimit(analysis.analysis?.requestedPartials);
   const voices = Array.from({length: count}, (_, i) => {
     const angle = (resynthesisPan(i, count) + 1) * Math.PI / 4;
-    return {hz: 0, frequency: 0, amplitude: 0, phase: 0, modPhase: 0, active: false,
+    return {hz: 0, frequency: 0, amplitude: 0, phase: 0, modPhase: 0, active: false, peak: null,
       bend: harmonicBend(i), left: Math.cos(angle), right: Math.sin(angle)};
   });
+  const tails = voices.map(v => ({...v}));
+  signal?.throwIfAborted();
+  const polarity = analysisPolarity(left, right, end);
   let envelope = sourceRms(left, right, 0), lastProgress = -1, lastYield = performance.now();
   for (let frame = 0; frame < end; frame += HOP) {
     signal?.throwIfAborted();
-    const peaks = analyzer.peaks(left, right, frame, count);
-    matchPeaks(voices, peaks);
+    const peaks = analyzer.peaks(left, right, frame, count, polarity);
+    const tailCount = matchPeaks(voices, peaks, tails);
     const norm = Math.sqrt(voices.reduce((sum,v) => sum + (v.peak?.amplitude || 0) ** 2, 0)) || 1;
     const t = frame / frames;
     const base = effectiveBaseFrequency(settings, t);
@@ -146,7 +176,8 @@ export async function trackedResynthesis(packet, settings, {signal, onProgress, 
     const samples = Math.min(HOP, end - frame);
     const amount = modulationAmountAt(settings, t);
     const amountStep = (modulationAmountAt(settings, (frame + samples) / frames) - amount) / samples;
-    for (const v of voices) {
+    for (let i = 0; i < count + tailCount; i++) {
+      const v = i < count ? voices[i] : tails[i - count];
       if (v.peak) v.hz = v.peak.hz;
       const ratio = sourceLayoutRatio(v.hz / reference, settings.sourceLayout, multipliers);
       const frequency = v.hz ? base * Math.max(.125, ratio + deviation * v.bend) : 0;
@@ -160,7 +191,9 @@ export async function trackedResynthesis(packet, settings, {signal, onProgress, 
           const hz = v.frequency + df*j;
           phase += hz * TAU / RATE;
           modPhase += hz * modRatio * TAU / RATE;
-          const wave = sourceWave(waveform, phase, hz, mode, amount + amountStep*j, modPhase, hz * modRatio);
+          const wave = unmodulated ? unmodulated(phase, hz)
+            : sineModulation ? sineFM(phase, hz, amount + amountStep*j, modPhase, hz * modRatio)
+            : sourceWave(waveform, phase, hz, mode, amount + amountStep*j, modPhase, hz * modRatio);
           const sample = wave * (v.amplitude + da*j);
           channels[0][frame+j-1] += sample * v.left;
           if (channels[1]) channels[1][frame+j-1] += sample * v.right;

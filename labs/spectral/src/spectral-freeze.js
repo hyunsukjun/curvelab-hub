@@ -21,10 +21,53 @@ export class SpectralFreeze {
     this.curve=curve.map(p=>({x:Math.max(0,Math.min(1,p.x)),y:Math.max(0,Math.min(1,p.y))})).sort((a,b)=>a.x-b.x);
   }
   amountAt(sample){return valueAt(this.curve,Math.max(0,Math.min(1,sample/Math.max(1,this.length-1))));}
-  reset(position){for(const s of this.states){s.magnitude.fill(0);s.phase.fill(0);s.step.fill(0);s.previous.fill(0);s.previousValid=false;s.captured=false;s.amount=this.amountAt(position);}}
+  reset(position){this.captureAfter=null;for(const s of this.states){s.magnitude.fill(0);s.phase.fill(0);s.step.fill(0);s.previous.fill(0);s.previousValid=false;s.captured=false;s.amount=this.amountAt(position);}}
+  // Offline, only when Freeze receives the original stereo pair. At a
+  // quiet onset the tapered frame can catch a few samples of only one side.
+  // Pick a shared energy crest, without summing the two audio channels.
+  planCapture(start) {
+    const {channels:[left,right],window}=this.input;
+    const energy = at => {
+      let l=0,r=0;
+      for(let i=Math.max(0,-at),end=Math.min(this.size,this.length-at);i<end;i++){
+        const a=left[at+i]*window[i], b=right[at+i]*window[i];
+        l+=a*a; r+=b*b;
+      }
+      return [l,r];
+    };
+    const [l,r]=energy(start);
+    if(l+r<=1e-22)return null;
+    if(start+this.half>0){
+      const [a,b]=energy(start-this.hop);
+      if(a+b>(l+r)*1e-4)return start; // A manual hold on an existing sound.
+    }
+    const levels=[[l,r]];
+    let peakL=l,peakR=r;
+    for(let step=1;step<=5;step++){
+      const at=start+step*this.hop;
+      if(at>=this.length || this.amountAt(at+this.half)<=.02)break;
+      const [a,b]=energy(at);
+      if(step===1 && (Math.max(l,a)<=1e-22 || Math.max(r,b)<=1e-22))return start;
+      const [prevL,prevR]=levels[step-1];
+      levels.push([a,b]);
+      peakL=Math.max(peakL,a);
+      peakR=Math.max(peakR,b);
+      if(a+b<(prevL+prevR)*.98)break;
+    }
+    if(peakL<=1e-22 || peakR<=1e-22)return start;
+    // A strong sustained lane must not move the capture beyond a short
+    // transient on the other side. Score both relative to their own peaks.
+    const shared=levels.map(([a,b])=>Math.min(a/peakL,b/peakR));
+    const peak=Math.max(...shared);
+    if(peak===0)return start;
+    let pick=shared.findIndex(v=>v>=peak*.985);
+    while(pick+1<shared.length && shared[pick+1]>=peak*.985)pick++;
+    return start+pick*this.hop;
+  }
   process(re,im,frameStart,channel){
     const s=this.states[channel],half=this.half,n=this.size;
     const target=this.amountAt(frameStart+half);
+    if(target<=.02)this.captureAfter=null;
     s.amount+=(target-s.amount)*this.smoothing;
     if(target<=.02&&s.amount<1e-5){s.captured=false;}
     if(target<=.02&&!s.captured&&s.amount<1e-5){
@@ -33,7 +76,12 @@ export class SpectralFreeze {
     }
     let maximum=0;
     for(let k=0;k<=half;k++)maximum=Math.max(maximum,Math.hypot(re[k],im[k]));
-    const capture=target>.02&&!s.captured&&maximum>1e-8;
+    if(this.input && channel===0 && target>.02 && this.captureAfter===null &&
+       !this.states[0].captured && !this.states[1].captured){
+      this.captureAfter=this.planCapture(frameStart);
+    }
+    const capture=target>.02&&!s.captured&&maximum>1e-8 &&
+      (this.captureAfter===null || frameStart>=this.captureAfter);
     for(let k=0;k<=half;k++){
       const inputPhase=Math.atan2(im[k],re[k]);
       if(capture){

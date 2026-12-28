@@ -4,8 +4,28 @@ import { getSpeakerLayout } from "./speaker-layout.js";
 import { distanceRoomLevels } from "./spatial-parameters.js?v=20260927-06";
 
 export function renderSpatialWav(buffer, directionCurve, distanceCurve, format = "quad", distanceBypassed = false, roomSettings = null) {
+  const channels = renderSpatial(buffer, directionCurve, distanceCurve, format, distanceBypassed, roomSettings);
+  return encodeWav(channels, buffer.sampleRate);
+}
+
+// The Hub exports separately, after output gain and stage selection. Finalize
+// the render in its own buffers without allocating a second mix or a WAV.
+export function renderSpatialPCM(buffer, directionCurve, distanceCurve, format = "quad", distanceBypassed = false, roomSettings = null) {
+  const channels = renderSpatial(buffer, directionCurve, distanceCurve, format, distanceBypassed, roomSettings);
+  const safetyGain = spatialSafetyGain(channels, buffer.sampleRate);
+  const frameCount = buffer.length;
+  for (let frame = 0; frame < frameCount; frame += 1) {
+    const envelope = boundaryGain(frame, frameCount, buffer.sampleRate);
+    for (let channel = 0; channel < channels.length; channel += 1) {
+      channels[channel][frame] = clamp(channels[channel][frame] * envelope * safetyGain, -1, 1);
+    }
+  }
+  return channels;
+}
+
+function renderSpatial(buffer, directionCurve, distanceCurve, format, distanceBypassed, roomSettings) {
   if (format === "stereo") {
-    return renderStereoSpatialWav(buffer, directionCurve, distanceCurve, distanceBypassed, roomSettings);
+    return renderStereoSpatial(buffer, directionCurve, distanceCurve, distanceBypassed, roomSettings);
   }
   const layout = getSpeakerLayout(format);
   const sampleRate = buffer.sampleRate;
@@ -44,12 +64,12 @@ export function renderSpatialWav(buffer, directionCurve, distanceCurve, format =
   }
 
   addIndependentRoom(output, buffer, distanceCurve, distanceBypassed, roomSettings);
-  return encodeWav(output, sampleRate, 0.98);
+  return output;
 }
 
-function renderStereoSpatialWav(buffer, directionCurve, distanceCurve, distanceBypassed, roomSettings) {
+function renderStereoSpatial(buffer, directionCurve, distanceCurve, distanceBypassed, roomSettings) {
   if (buffer.numberOfChannels > 1) {
-    return renderLinkedStereoWav(buffer, directionCurve, distanceCurve, distanceBypassed, roomSettings);
+    return renderLinkedStereo(buffer, directionCurve, distanceCurve, distanceBypassed, roomSettings);
   }
   const sampleRate = buffer.sampleRate;
   const frameCount = buffer.length;
@@ -84,12 +104,12 @@ function renderStereoSpatialWav(buffer, directionCurve, distanceCurve, distanceB
   }
 
   addIndependentRoom(output, buffer, distanceCurve, distanceBypassed, roomSettings);
-  return encodeWav(output, sampleRate, 0.98);
+  return output;
 }
 
 // A 2-channel projection cannot distinguish front/back like HRTF. Keep source
 // order and a minimum pan separation so its direct matrix never becomes singular.
-function renderLinkedStereoWav(buffer, directionCurve, distanceCurve, bypassed, roomSettings) {
+function renderLinkedStereo(buffer, directionCurve, distanceCurve, bypassed, roomSettings) {
   const rate = buffer.sampleRate;
   const output = [new Float32Array(buffer.length), new Float32Array(buffer.length)];
   const inputs = [buffer.getChannelData(0), buffer.getChannelData(1)];
@@ -118,7 +138,7 @@ function renderLinkedStereoWav(buffer, directionCurve, distanceCurve, bypassed, 
     }
   }
   addIndependentRoom(output, buffer, distanceCurve, bypassed, roomSettings);
-  return encodeWav(output, rate, 0.98);
+  return output;
 }
 
 function addStereoDiffuse(output, reverb, sample, wetMix, frame) {
@@ -197,12 +217,10 @@ function angularDistance(a, b) {
   return Math.abs(diff);
 }
 
-function encodeWav(channels, sampleRate, ceiling = 1) {
+function spatialSafetyGain(channels, sampleRate) {
+  const ceiling = 0.98;
   const channelCount = channels.length;
   const frameCount = channels[0].length;
-  const bytesPerSample = 3;
-  const blockAlign = channelCount * bytesPerSample;
-  const dataSize = frameCount * blockAlign;
   let peak = 0;
   for (let frame = 0; frame < frameCount; frame += 1) {
     const envelope = boundaryGain(frame, frameCount, sampleRate);
@@ -210,8 +228,16 @@ function encodeWav(channels, sampleRate, ceiling = 1) {
       peak = Math.max(peak, Math.abs(channels[channel][frame] * envelope));
     }
   }
-  const safetyGain = peak > ceiling ? ceiling / peak : 1;
-  const hubSamples = globalThis.__hubCapture ? channels.map(c => new Float32Array(c.length)) : null;
+  return peak > ceiling ? ceiling / peak : 1;
+}
+
+function encodeWav(channels, sampleRate) {
+  const safetyGain = spatialSafetyGain(channels, sampleRate);
+  const channelCount = channels.length;
+  const frameCount = channels[0].length;
+  const bytesPerSample = 3;
+  const blockAlign = channelCount * bytesPerSample;
+  const dataSize = frameCount * blockAlign;
   const buffer = new ArrayBuffer(44 + dataSize);
   const view = new DataView(buffer);
   writeString(view, 0, "RIFF");
@@ -232,7 +258,6 @@ function encodeWav(channels, sampleRate, ceiling = 1) {
     for (let channel = 0; channel < channelCount; channel += 1) {
       const envelope = boundaryGain(frame, frameCount, sampleRate);
       const sample = clamp(channels[channel][frame] * envelope * safetyGain, -1, 1);
-      if (hubSamples) hubSamples[channel][frame] = sample;
       const encoded = Math.round(sample < 0 ? sample * 0x800000 : sample * 0x7fffff);
       view.setUint8(offset, encoded & 0xff);
       view.setUint8(offset + 1, (encoded >>> 8) & 0xff);
@@ -240,7 +265,6 @@ function encodeWav(channels, sampleRate, ceiling = 1) {
       offset += bytesPerSample;
     }
   }
-  if (hubSamples) globalThis.__hubCapture(hubSamples, sampleRate);
   return buffer;
 }
 

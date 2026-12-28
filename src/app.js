@@ -14,7 +14,7 @@ import {findSourceSeek} from '../labs/audio/src/source-seek.js';
 import {HubSession} from './session.js?v=workspace-qa1';
 import {configuredOutputChannels} from './channel-output.js?v=hub-channel-output1';
 import {OUTPUT_GAIN_MIN_DB,OUTPUT_GAIN_MAX_DB,outputGainForPeak,outputGainLinear} from './output-gain.js?v=hub-live-edits1';
-import {renderJob} from './renderer.js?v=hub-bank-first-point1';
+import {renderJob} from './renderer.js?v=hub-dsp92a';
 import {connectSourceEditor} from './source-ui.js?v=graphite68-1';
 import {readAudioFile,validateAudioBuffer} from '../labs/audio/src/audio-import.js';
 import {summarizeChannels,peakOf,paintWaveform} from '../labs/audio/src/waveform-view.js?v=graphite68-1';
@@ -247,7 +247,7 @@ function refreshDraft(){
 function styleLabWorkspace(frame){
  const stylesheet=frame.contentDocument.createElement('link');
  stylesheet.rel='stylesheet';
- stylesheet.href=new URL('./workspace-lab.css?v=hub-align1',import.meta.url).href;
+ stylesheet.href=new URL('./workspace-lab.css?v=hub-timbre-fit1',import.meta.url).href;
  stylesheet.onload=()=>{if(!frame.hidden)fitEditor();};
  frame.contentDocument.head.append(stylesheet);
 }
@@ -320,8 +320,11 @@ function alignLabParameters(lab, doc){
  if(!parent)return;
  const {left,right}=controls.parentElement.getBoundingClientRect();
  const start=parent.getBoundingClientRect().left;
- // When the parent is near the edge, use the full row so controls can wrap.
- const indent=right-start>=180?Math.max(0,start-left):0;
+ // Keep Timbre's entire parameter group on one line whenever the frame allows.
+ // Its intrinsic width is independent of the previous effect's indentation.
+ const indent=lab==='timbre'
+  ?Math.max(0,Math.min(start-left,right-left-controls.getBoundingClientRect().width))
+  :right-start>=180?Math.max(0,start-left):0;
  const offset=indent+'px';
  if(controls.style.getPropertyValue('--hub-parameter-indent')!==offset)controls.style.setProperty('--hub-parameter-indent',offset);
 }
@@ -680,7 +683,13 @@ function watchLabEdits(lab,rec){
  // can carry a different window wrapper in some WebKit contexts.
  doc.addEventListener('change',schedule);
  doc.addEventListener('pointerup',event=>{if(event.target.tagName==='CANVAS')schedule();});
- doc.addEventListener('click',event=>{if(event.target.closest?.('button'))schedule();});
+ doc.addEventListener('click',event=>{
+  if(!event.target.closest?.('button'))return;
+  // A new group can be wider than the previous one. Position it before
+  // the first paint, independently of the deferred sound settings update.
+  if(lab==='timbre'&&active===lab)alignLabParameters(lab,doc);
+  schedule();
+ });
  doc.addEventListener('input',()=>{if(player.playing)schedule();});
  doc.addEventListener('pointermove',event=>{if(player.playing&&event.buttons===1&&event.target.tagName==='CANVAS')schedule();});
 }

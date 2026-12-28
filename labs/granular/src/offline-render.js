@@ -1,4 +1,4 @@
-import { fadeOutput } from "./playback-boundary.js";
+import { fadeOutput } from "./playback-boundary.js?v=hub-grain-onset1";
 import {
   balancedChannelFor,
   clamp,
@@ -35,6 +35,8 @@ export async function renderGranular({ audioBuffer, curves, settings, signal, on
   const lastRead = Math.min(source.length - 1, Math.ceil(rangeEnd * source.length) - 1);
   let frame = 0;
   let grainIndex = 0;
+  let windowedStart = false;
+  let windowWeights = null;
   let lastProgress = 0;
   let lastYield = performance.now();
 
@@ -53,10 +55,22 @@ export async function renderGranular({ audioBuffer, curves, settings, signal, on
     const semitone = low + ((high - low) * random());
     const rate = Math.pow(2, semitone / 12) * (sourceSampleRate / sampleRate);
     lengthSamples = Math.min(lengthSamples, Math.max(0, Math.floor((lastRead - minRead) / rate) + 1));
+    // After pitch and source clipping, only a zero-start window of at least
+    // 5 ms can replace the input fade. At 80 grains/s the second starts at 12.5 ms.
+    if (grainIndex === 0) {
+      windowedStart = (settings.envelope === "hann" || settings.envelope === "triangle")
+        && lengthSamples >= Math.round(sampleRate * 0.005);
+    }
+    // Reuse one complete envelope per render, even with a variable Size curve.
+    if (!windowWeights && lengthSamples > 0 && frame + lengthSamples <= frameCount) {
+      windowWeights = new Float64Array(lengthSamples);
+      const span = Math.max(1, lengthSamples - 1);
+      for (let i = 0; i < lengthSamples; i++) windowWeights[i] = envelopeValue(settings.envelope, i / span);
+    }
     const readSpan = Math.max(0, lengthSamples - 1) * rate;
     const maxRead = Math.max(minRead, lastRead - readSpan);
     const start = clamp(sourceCenter - (readSpan * 0.5), minRead, maxRead);
-    writeGrain(output, source, frame, start, lengthSamples, rate, settings.envelope, grainIndex, channelCount, minRead, lastRead);
+    writeGrain(output, source, frame, start, lengthSamples, rate, settings.envelope, grainIndex, channelCount, minRead, lastRead, windowWeights);
     grainIndex += 1;
     frame += interval;
 
@@ -72,7 +86,7 @@ export async function renderGranular({ audioBuffer, curves, settings, signal, on
   }
 
   applyPeakRiskCompensation(output, settings.outputGain ?? 0.92);
-  fadeOutput(output, sampleRate);
+  fadeOutput(output, sampleRate, { windowedStart });
   onProgress?.(1);
   return {
     hubSamples: output,
@@ -85,15 +99,16 @@ export async function renderGranular({ audioBuffer, curves, settings, signal, on
   };
 }
 
-function writeGrain(output, source, startFrame, readStart, lengthSamples, rate, envelope, grainIndex, channelCount, first, last) {
+function writeGrain(output, source, startFrame, readStart, lengthSamples, rate, envelope, grainIndex, channelCount, first, last, windowWeights) {
   const channel = balancedChannelFor(grainIndex, channelCount);
   const target = output[channel];
   const end = Math.min(lengthSamples, target.length - startFrame);
   const span = Math.max(1, lengthSamples - 1);
+  const cached = windowWeights?.length === lengthSamples;
   for (let i = 0; i < end; i += 1) {
     const frame = startFrame + i;
-    const phase = i / span;
-    target[frame] += readCubic(source, readStart + (i * rate), first, last) * envelopeValue(envelope, phase);
+    const weight = cached ? windowWeights[i] : envelopeValue(envelope, i / span);
+    target[frame] += readCubic(source, readStart + (i * rate), first, last) * weight;
   }
 }
 
