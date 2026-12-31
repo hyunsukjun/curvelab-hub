@@ -10,6 +10,7 @@ class HubPCMPlayer extends AudioWorkletProcessor {
   super();
   this.channels=null;
   this.playing=false;
+  this.loop=false;
   this.at=0;
   this.boundary=new PlaybackBoundary(sampleRate);
   this.gain=1;
@@ -21,7 +22,8 @@ class HubPCMPlayer extends AudioWorkletProcessor {
   this.port.onmessage=({data})=>{
    if(data.type==='play'){
     if(data.channels)this.channels=data.channels;
-    this.playing=!!this.channels;
+    this.playing=!!this.channels?.[0]?.length;
+    this.loop=!!data.loop;
     this.at=data.frame;
     this.token=data.token;
     this.gain=this.gainTarget=data.gain;
@@ -30,21 +32,26 @@ class HubPCMPlayer extends AudioWorkletProcessor {
     this.endingAt=null;
     this.replacementAccepted=false;
     this.boundary.start();
+    if(!this.playing){this.channels=null;this.at=0;this.report(true);return;}
     // Rendering already applied the file boundaries. Fade only after a seek or resume.
     if(data.frame===0)this.boundary.age=this.boundary.span;
    }else if(data.type==='pause'&&this.playing)this.boundary.release();
    else if(data.token===this.token){
     if(data.type==='clear'){this.channels=null;this.previous=null;this.playing=false;}
+    if(data.type==='loop')this.loop=!!data.loop;
     if(data.type==='replace'){
-     const remaining=data.channels[0].length-this.at;
+     const length=data.channels[0].length,remaining=length-this.at;
      const accepted=this.playing&&this.boundary.releaseAge===null&&(remaining>0||data.latest);
      this.replacementAccepted=accepted;
-     if(accepted&&remaining<=0){
+     if(accepted&&remaining<=0&&(!this.loop||!length)){
       // The updated output has already ended at this playhead.
-      this.endingAt=data.channels[0].length;
+      this.endingAt=length;
       this.boundary.release();
      }else if(accepted){
-      this.previous={channels:this.channels,gain:this.gain,age:0,span:Math.max(1,Math.min(this.boundary.span,remaining-1))};
+      // A shorter live edit can wrap the new output while the old one fades at its own position.
+      const start=this.at;
+      if(remaining<=0)this.at=0;
+      this.previous={channels:this.channels,start,gain:this.gain,age:0,span:Math.max(1,Math.min(this.boundary.span,length-this.at-1))};
       this.channels=data.channels;
       this.gain=this.gainTarget=data.gain;
       this.gainFrames=0;
@@ -69,12 +76,19 @@ class HubPCMPlayer extends AudioWorkletProcessor {
    const blend=previous?previous.age/previous.span:1;
    for(let channel=0;channel<output.length;channel++){
     const sample=pcm24(Math.fround(this.channels[channel][this.at]*this.gain));
-    const old=previous?pcm24(Math.fround((previous.channels[channel][this.at]||0)*previous.gain)):0;
+    const old=previous?pcm24(Math.fround((previous.channels[channel][previous.start+previous.age]||0)*previous.gain)):0;
     output[channel][i]=(old*(1-blend)+sample*blend)*boundary;
    }
    if(previous&&++previous.age>=previous.span)this.previous=null;
    this.at++;
    if(this.boundary.done||this.at>=length){
+    // Stay in the same render block. Pause/stop always takes priority over repeating.
+    if(this.loop&&this.boundary.releaseAge===null){
+     this.at=0;
+     this.previous=null;
+     this.boundary.age=this.boundary.span;
+     continue;
+    }
     this.playing=false;
     const finished=this.at>=length||this.endingAt!==null;
     if(this.endingAt!==null)this.at=this.endingAt;

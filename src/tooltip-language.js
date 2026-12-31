@@ -13,7 +13,7 @@ export const tooltipLanguage = {
 
     let next = {};
     try {
-      if (code !== 'en') next = (await import(`./tooltip-translations/${code}.js?v=hub-bank-first-point1`)).default;
+      if (code !== 'en') next = (await import(`./tooltip-translations/${code}.js?v=hub-loop138`)).default;
     } catch {
       code = 'en';
     }

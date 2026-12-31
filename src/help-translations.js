@@ -14,7 +14,7 @@ export const helpTranslations = {
     source: [
       ["单击 / 拖动", "关闭工具时，单击可跳转到对应位置，拖动可选择一段音频。"],
       ["Shift + ← / → / Home / End", "关闭编辑工具，将焦点移到波形。Shift + 左／右方向键以当前可见范围的 1% 为步长调整选区。Shift + Home／End 将选区延伸到音频开头或结尾。"],
-      ["+ / − / Fit", "将焦点移到 Input。按 +（或 =）放大，按 − 缩小。点击 Fit 显示完整波形。"],
+      ["+ / − / 100%", "将焦点移到 Input。按 +（或 =）放大，按 − 缩小。点击“100%”按钮可显示完整波形。"],
       ["⌘ / Pencil", "按住 Command 或启用 Pencil 即可编辑音量。单击添加控制点，拖动移动控制点。范围为静音至 +6 dB，控制点之间以直线连接。"],
       ["Eraser / Option + 单击", "删除曲线中间的音量控制点。Windows 上使用 Alt + 单击。音频选区和端点受到保护。"],
       ["Reverse", "倒放整个工作音频，包括当前的音量和淡入淡出效果。选区和缩放不限制处理范围。撤销可还原。"],
@@ -60,7 +60,7 @@ export const helpTranslations = {
     source: [
       ["Clic / glissement", "Lorsque les outils sont désactivés, cliquez pour déplacer la tête de lecture ou faites glisser pour sélectionner une zone."],
       ["Shift + ← / → / Home / End", "Placez le focus sur la forme d’onde, outils désactivés. Maj + gauche/droite ajuste la sélection par pas de 1 % de la zone visible. Maj + Début/Fin l’étend au début ou à la fin de l’audio."],
-      ["+ / − / Fit", "Placez le focus dans Input. Appuyez sur + (ou =) pour zoomer et sur − pour dézoomer. Cliquez sur Fit pour afficher toute la forme d’onde."],
+      ["+ / − / 100%", "Placez le focus dans Input. Appuyez sur + (ou =) pour zoomer et sur − pour dézoomer. Cliquez sur « 100% » pour afficher toute la forme d’onde."],
       ["⌘ / Pencil", "Maintenez Commande enfoncée ou activez Pencil pour modifier le volume. Cliquez pour ajouter un point et faites-le glisser pour le déplacer. Du silence à +6 dB, avec des segments droits entre les points."],
       ["Eraser / Option + clic", "Supprime un point de volume intermédiaire. Sous Windows, utilisez Alt + clic. Les zones audio et les points d’extrémité sont protégés."],
       ["Reverse", "Inverse le sens de lecture de tout l’audio de travail, y compris le volume et les fondus actuels. La sélection et le zoom ne limitent pas la zone traitée. Annuler rétablit l’audio."],
@@ -106,7 +106,7 @@ export const helpTranslations = {
     source: [
       ["Klicken / Ziehen", "Bei ausgeschalteten Werkzeugen setzt ein Klick die Wiedergabeposition. Durch Ziehen wählen Sie einen Bereich aus."],
       ["Shift + ← / → / Home / End", "Setzen Sie bei ausgeschalteten Bearbeitungswerkzeugen den Fokus auf die Wellenform. Umschalt + Links/Rechts ändert die Auswahl in Schritten von 1 % des sichtbaren Bereichs. Umschalt + Pos1/Ende erweitert sie bis zum Anfang oder Ende der Audiodatei."],
-      ["+ / − / Fit", "Setzen Sie den Fokus auf Input. Mit + (oder =) vergrößern Sie die Ansicht, mit − verkleinern Sie sie. Ein Klick auf Fit zeigt die gesamte Wellenform."],
+      ["+ / − / 100%", "Setzen Sie den Fokus auf Input. Mit + (oder =) vergrößern Sie die Ansicht, mit − verkleinern Sie sie. Ein Klick auf „100%“ zeigt die gesamte Wellenform."],
       ["⌘ / Pencil", "Halten Sie zum Bearbeiten der Lautstärke die Befehlstaste gedrückt oder aktivieren Sie Pencil. Klicken fügt einen Punkt hinzu. Durch Ziehen verschieben Sie ihn. Der Bereich reicht von stumm bis +6 dB. Die Punkte sind durch gerade Linien verbunden."],
       ["Eraser / Wahltaste + Klick", "Löscht einen inneren Lautstärkepunkt. Unter Windows verwenden Sie Alt + Klick. Audiobereiche und Endpunkte sind geschützt."],
       ["Reverse", "Kehrt das gesamte Arbeitsaudio zeitlich um, einschließlich der aktuellen Lautstärke und Fades. Auswahl und Zoom begrenzen den Bereich nicht. Rückgängig stellt das Audio wieder her."],
@@ -152,7 +152,7 @@ export const helpTranslations = {
     source: [
       ["Clic / trascinamento", "Con gli strumenti disattivati, fai clic per spostare la testina di riproduzione o trascina per selezionare una regione."],
       ["Shift + ← / → / Home / End", "Con gli strumenti disattivati, porta il focus sulla forma d’onda. Maiusc + sinistra/destra regola la selezione a passi dell’1% dell’intervallo visibile. Maiusc + Home/Fine la estende fino all’inizio o alla fine dell’audio."],
-      ["+ / − / Fit", "Porta il focus su Input. Premi + (o =) per ingrandire e − per ridurre. Fai clic su Fit per vedere l’intera forma d’onda."],
+      ["+ / − / 100%", "Porta il focus su Input. Premi + (o =) per ingrandire e − per ridurre. Fai clic su «100%» per vedere l’intera forma d’onda."],
       ["⌘ / Pencil", "Tieni premuto Comando o attiva Pencil per modificare il volume. Fai clic per aggiungere un punto e trascinalo per spostarlo. Dal silenzio a +6 dB, con segmenti rettilinei tra i punti."],
       ["Eraser / Opzione + clic", "Elimina un punto di volume intermedio. Su Windows usa Alt + clic. Le regioni audio e i punti alle estremità sono protetti."],
       ["Reverse", "Inverte nel tempo tutto l’audio di lavoro, inclusi il volume e le dissolvenze attuali. Selezione e zoom non limitano l’intervallo. Il comando Annulla ripristina l’audio."],
@@ -198,7 +198,7 @@ export const helpTranslations = {
     source: [
       ["クリック / ドラッグ", "ツールがオフのとき、クリックで再生位置を移動し、ドラッグで範囲を選択します。"],
       ["Shift + ← / → / Home / End", "編集ツールをオフにして波形にフォーカスします。Shift + 左右矢印キーで表示範囲の 1% ずつ選択範囲を調整します。Shift + Home／End で音声の先頭または末尾まで選択を広げます。"],
-      ["+ / − / Fit", "Input にフォーカスを移します。+（または =）で拡大、− で縮小します。Fit をクリックすると波形全体が表示されます。"],
+      ["+ / − / 100%", "Input にフォーカスを移します。+（または =）で拡大、− で縮小します。「100%」をクリックすると波形全体が表示されます。"],
       ["⌘ / Pencil", "Command を押し続けるか、Pencil をオンにすると音量を編集できます。クリックでポイントを追加し、ドラッグで移動します。設定範囲は無音から +6 dB までです。ポイント間は直線でつながります。"],
       ["Eraser / Option + クリック", "端点以外の音量ポイントを削除します。Windows では Alt を押しながらクリックします。音声範囲や端点は保持されます。"],
       ["Reverse", "現在の音量とフェードを含め、作業用音声全体を逆向きにします。選択範囲やズームで処理範囲は制限されません。取り消しで元に戻せます。"],
@@ -244,7 +244,7 @@ export const helpTranslations = {
     source: [
       ["클릭 / 드래그", "도구가 꺼져 있을 때 클릭하면 해당 위치로 이동하고, 드래그하면 구간을 선택합니다."],
       ["Shift + ← / → / Home / End", "편집 도구를 끈 상태에서 파형에 포커스를 둡니다. Shift + 좌우 방향키로 보이는 범위의 1%씩 선택 구간을 조절합니다. Shift + Home/End는 음원 시작이나 끝까지 선택합니다."],
-      ["+ / − / Fit", "Input 영역에 포커스를 두고 + 또는 = 키로 확대하고, − 키로 축소합니다. Fit을 누르면 전체 파형이 보입니다."],
+      ["+ / − / 100%", "Input 영역에 포커스를 두고 + 또는 = 키로 확대하거나 − 키로 축소합니다. 100% 버튼을 누르면 파형 전체가 보입니다."],
       ["⌘ / Pencil", "Command를 누르고 있거나 Pencil을 켜면 음량을 편집할 수 있습니다. 클릭으로 점을 추가하고 드래그로 이동합니다. 무음부터 +6 dB까지 조절할 수 있으며, 점과 점 사이는 직선으로 이어집니다."],
       ["Eraser / Option + 클릭", "음량 커브의 양 끝을 제외한 점을 삭제합니다. Windows에서는 Alt를 누른 채 클릭합니다. 음원 구간과 양 끝점은 유지됩니다."],
       ["Reverse", "현재 음량과 페이드를 반영한 작업 음원 전체를 거꾸로 만듭니다. 선택 구간과 확대 상태는 처리 범위를 제한하지 않습니다. Undo로 복원할 수 있습니다."],
@@ -290,7 +290,7 @@ export const helpTranslations = {
     source: [
       ["Clicar / arrastar", "Com as ferramentas desativadas, clique para mudar a posição de reprodução ou arraste para selecionar um trecho."],
       ["Shift + ← / → / Home / End", "Com as ferramentas desativadas, coloque o foco na forma de onda. Shift + esquerda/direita ajusta a seleção em passos de 1% da área visível. Shift + Home/End estende a seleção até o início ou o fim do áudio."],
-      ["+ / − / Fit", "Coloque o foco em Input. Pressione + (ou =) para ampliar e − para reduzir. Clique em Fit para ver toda a forma de onda."],
+      ["+ / − / 100%", "Coloque o foco em Input. Pressione + (ou =) para ampliar e − para reduzir. Clique em “100%” para ver toda a forma de onda."],
       ["⌘ / Pencil", "Mantenha Command pressionada ou ative Pencil para editar o volume. Clique para adicionar um ponto e arraste para movê-lo. O intervalo vai do silêncio a +6 dB, com linhas retas entre os pontos."],
       ["Eraser / Option + clique", "Exclui um ponto de volume intermediário. No Windows, use Alt + clique. Os trechos de áudio e os pontos das extremidades permanecem protegidos."],
       ["Reverse", "Inverte no tempo todo o áudio de trabalho, incluindo o volume e os fades atuais. Seleção e zoom não limitam o intervalo. Desfazer restaura o áudio."],
@@ -336,7 +336,7 @@ export const helpTranslations = {
     source: [
       ["Clic / arrastre", "Con las herramientas desactivadas, haz clic para cambiar la posición de reproducción o arrastra para seleccionar un tramo."],
       ["Shift + ← / → / Home / End", "Con las herramientas desactivadas, pon el foco en la forma de onda. Mayús + izquierda/derecha ajusta la selección en pasos del 1 % del tramo visible. Mayús + Inicio/Fin la amplía hasta el comienzo o el final del audio."],
-      ["+ / − / Fit", "Pon el foco en Input. Pulsa + (o =) para ampliar y − para reducir. Haz clic en Fit para ver toda la forma de onda."],
+      ["+ / − / 100%", "Pon el foco en Input. Pulsa + (o =) para ampliar y − para reducir. Haz clic en «100%» para ver toda la forma de onda."],
       ["⌘ / Pencil", "Mantén pulsada la tecla Command o activa Pencil para editar el volumen. Haz clic para añadir un punto y arrástralo para moverlo. El rango va del silencio a +6 dB, con líneas rectas entre los puntos."],
       ["Eraser / Option + clic", "Elimina un punto de volumen intermedio. En Windows, usa Alt + clic. Los tramos de audio y los puntos de los extremos siguen protegidos."],
       ["Reverse", "Invierte en el tiempo todo el audio de trabajo, incluidos el volumen y los fundidos actuales. La selección y el zoom no limitan el intervalo. Deshacer restaura el audio."],

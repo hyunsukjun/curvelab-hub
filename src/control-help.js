@@ -1,12 +1,15 @@
-import {tooltipLanguage} from './tooltip-language.js?v=hub-bank-first-point1';
+import {tooltipLanguage} from './tooltip-language.js?v=web-mac138';
 
 const delay = 500;
 const gap = 8;
 const edge = 12;
 
 const sourceTooltipCopy = {
+  '#source-select': 'Click in the Input waveform to move the cursor, or drag to select a range.',
   '#source-pen': 'Edit volume points in the source waveform and curve points in the Lab. Click again to return to source selection.',
   '#source-eraser': 'Remove a volume or curve point. Audio regions stay intact.',
+  '#fade-in-tool': 'Select the fade-in handle on the waveform. A short fade-in is added if none exists. Press Home to reset.',
+  '#fade-out-tool': 'Select the fade-out handle on the waveform. A short fade-out is added if none exists. Press Home to reset.',
   '#source-reverse': 'Reverse the entire working audio, including current volume and fades. Selection and zoom do not limit the range. Undo restores it.',
   '#zoom-out': 'Show more of the source waveform.',
   '#zoom-in': 'Show a smaller portion of the source waveform in more detail.',
@@ -28,6 +31,7 @@ const labTabTooltipCopy = {
 
 const hubControlCopy = {
   '#hub-info-button': ['hub.info', 'Shortcuts and file support.'],
+  '#inspect-toggle': ['hub.inspector', 'Show or hide the Inspector · I'],
   '#file': ['hub.openAudio', 'Open an audio file as the working source.'],
   '#restore-original': ['hub.original', 'Restore the original audio.'],
   '#grain-channel': ['hub.grainSource', 'Mono mix uses 50% left and 50% right. Left and Right use one original channel.'],
@@ -35,6 +39,9 @@ const hubControlCopy = {
   '#continue-output': ['hub.processFromHere', 'Start a new pass in this Lab using the current result as the new input. Unsaved changes are saved first; previous stages are kept.'],
   '#rewind': ['hub.rewind', 'Move playback to the start.'],
   '#play': ['hub.play', 'Press Space to play or pause the stereo preview.'],
+  '#stop': ['hub.stop', 'Stop playback and return to the beginning.'],
+  '#monitor-loop': ['hub.loop', 'Repeat the entire preview from the beginning.'],
+  '#result-mode': ['hub.resultMode', 'Switch between the output waveform and a sampled sonogram of the strongest channel in each frequency band. This does not change the audio.'],
   '#output-gain': ['hub.gain', 'Set gain for playback, WAV and the next Lab. Processed output is capped at −1 dBFS.'],
   '#hub-clip': ['hub.clip', 'Output clip indicator. Click to reset.'],
 };

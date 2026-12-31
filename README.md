@@ -4,6 +4,10 @@
 
 CurveLab brings Audio, Timbre, Space, Granular, Spectral, and Oscillator into one browser workspace. Load an audio file, edit its source waveform, and move between labs. Switching labs carries the working audio forward and adds a Sound Chain stage only when the processing settings have changed.
 
+Use the transport's loop button to repeat the complete preview. Looping starts off and does not change the exported WAV or the Sound Chain. In Input, choose the selection tool to seek or mark a region. The two fade tools start a short fade or bring its existing handle into view. Press Home on the focused handle to clear that fade. **100%** fits the entire source.
+
+Press **I** to toggle the Inspector. Spectrum follows the playhead. Sonogram shows a sampled overview across the file. The caption identifies the signal being analysed, either the available output or the working input. Each frequency band shows its strongest channel. Use the Waveform button in Output to see the same analysis on the output timeline. The overview samples 160 positions and may miss brief events in long files. Analysis runs locally and is for display only.
+
 The web edition currently uses the name CurveLab. When the Mac standalone edition launches, the planned web edition name is CurveLab for Web.
 
 Serve this directory over HTTP from localhost or over HTTPS. Open its index page in a browser.

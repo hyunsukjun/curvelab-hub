@@ -8,6 +8,7 @@ export class PCMPlayer {
   this.loadedPacket=null;
   this.frame=0;
   this.playing=false;
+  this.loop=false;
   this.gain=1;
   this.output=null;
   this.replacement=null;
@@ -26,7 +27,7 @@ export class PCMPlayer {
   if(!this.initializing){
    const context=this.context=new AudioContext({sampleRate:48000});
    this.initializing=(async()=>{
-    await Promise.all([context.resume(),context.audioWorklet.addModule(new URL('./player-worklet.js?v=hub-live-edits1',import.meta.url))]);
+    await Promise.all([context.resume(),context.audioWorklet.addModule(new URL('./player-worklet.js?v=hub-loop138',import.meta.url))]);
     if(context.sampleRate!==48000)throw new Error('48 kHz playback is unavailable on this device.');
     this.node=new AudioWorkletNode(context,'hub-pcm-player',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});
     this.analyser=new OutputMeterAnalyzer(context);
@@ -82,12 +83,19 @@ export class PCMPlayer {
    if(this.playing)this.node.port.postMessage({type:'gain',gain,replacementGain,token:this.token});
   }
  }
+ setLoop(enabled){
+  const loop=!!enabled;
+  if(this.loop===loop)return;
+  this.loop=loop;
+  if(this.playing)this.node.port.postMessage({type:'loop',loop,token:this.token});
+  this.change();
+ }
  play(){
   if(!this.packet?.channels[0].length)return;
   if(this.frame>=this.packet.channels[0].length)this.frame=0;
   const token=++this.token;
   const channels=this.loadedPacket===this.packet?null:this.packet.channels;
-  this.node.port.postMessage({type:'play',channels,frame:this.frame,gain:this.gain,token});
+  this.node.port.postMessage({type:'play',channels,frame:this.frame,gain:this.gain,loop:this.loop,token});
   this.loadedPacket=this.packet;
   this.playing=true;
   this.change();

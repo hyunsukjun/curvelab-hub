@@ -10,6 +10,9 @@ body[data-hub-lab] {
   --cl-ink: #e6e5e0;
   --cl-secondary: #bcc0bf;
   --cl-hover: #484b4b;
+  --curve-caption-left: 37px;
+  --curve-controls-left: 80px;
+  --curve-control-gap: 8px;
 }
 body[data-hub-lab] .app .editor,
 body[data-hub-lab] .app .editor :is(.workspace,.curveStack,.legend,.effectBar,.parameterBar,.currentValues,.durationPanel,.roomControls,.controlBand,.sourceBand,.impulseBand,.modulationInfo,.chainDiagram,.spatialPanel,.voiceDetails,.valueDetails,.valueStrip,.parameterLegend) {
@@ -84,7 +87,7 @@ body[data-hub-lab="timbre"] .editor > .chainDiagram {
   min-height: 50px; /* Empty Input/Output row matches a populated chain. */
 }
 @media (max-width: 510px) {
-  body[data-hub-lab="timbre"] .editor { --timbre-params-height: 74px; }
+  body[data-hub-lab="timbre"] .editor { --timbre-params-height: 82px; }
 }
 @media (pointer: coarse) {
   body[data-hub-lab="timbre"] .editor { --timbre-params-height: 48px; }
@@ -220,13 +223,34 @@ body[data-hub-lab="spectral"] #stretchMode, #pitchMode, #highpassMode, #pitchLow
     border-radius: 2px !important;
     color: #cac9c4 !important;
     box-shadow: none !important;
-    font-weight: 500 !important;
+    font-weight: 400 !important;
   }
-  .editor :is(#resetButton, #clearCurveButton) {
+  .editor :is(button.active, select, input:not([type=range])) {
+    color: var(--cl-ink) !important;
+  }
+  /* Changing font weight can push the last effect onto another line and move
+     the graph. Thicken the glyphs without changing the text's layout width. */
+  .editor button.active { -webkit-text-stroke: .18px currentColor; }
+  .editor .curveActions :is(#resetButton, #clearCurveButton) {
+    position: relative;
     background: transparent !important;
-    border-color: var(--cl-edge-rest) !important;
     font-size: 12px !important;
   }
+  /* The outline follows the smaller action face. The original button still
+     receives clicks and keyboard focus across its full height. */
+  .editor .curveActions button::before {
+    content: "";
+    position: absolute;
+    inset: 50% -1px auto;
+    transform: translateY(-50%);
+    box-sizing: border-box;
+    height: 24px;
+    border: 1px solid var(--cl-edge-rest);
+    border-radius: 2px;
+    pointer-events: none;
+  }
+  .editor .curveActions button:enabled:hover::before { background: #ffffff10; }
+  .editor .curveActions button:disabled { opacity: .5 !important; }
   .editor :is(button:not(.chainBlock, .active), select):enabled:hover {
     background-color: var(--cl-hover) !important;
     color: var(--cl-ink) !important;
@@ -239,30 +263,92 @@ body[data-hub-lab="spectral"] #stretchMode, #pitchMode, #highpassMode, #pitchLow
     outline-color: #131b23 !important;
     outline-offset: -4px !important;
   }
-  .editor :is(.curveMode, .effectChain > .effectModule) {
+  /* Transparent edges keep the painted faces at 28 / 24px while retaining
+     the 32 / 26px pointer targets. Touch controls stay full size. */
+  .editor :is(.curveMode, .effectChain > .effectModule, .soundModes > button, .parameterButton, .waveformButton) {
     background-clip: padding-box !important;
     padding-block: 0 !important;
+  }
+  .editor :is(.curveMode, .effectChain > .effectModule, .soundModes > button) {
     border-block-width: 2px !important;
   }
   .editor :is(.curveMode, .effectChain > .effectModule).active:not(.bypassed) {
     background-color: var(--curve-control-color) !important;
     color: #131b23 !important;
-    font-weight: 600 !important;
   }
   .editor :is(.curveMode, .effectChain > .effectModule).enabled:not(.active) {
+    color: var(--cl-ink) !important;
     box-shadow: inset 0 -2px var(--curve-control-color) !important;
   }
   .editor :is(.curveMode, .effectChain > .effectModule).active.bypassed {
     color: var(--curve-control-color) !important;
     box-shadow: inset 0 0 0 1px var(--curve-control-color) !important;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--curve-control-color) 55%, transparent) !important;
   }
   .editor :is(.parameterButton, .waveformButton, .soundModes > button).active {
     background-color: #515b60 !important;
     background-color: color-mix(in srgb, var(--curve-control-color) 32%, var(--cl-surface-control)) !important;
-    color: #fff !important;
+    color: var(--cl-ink) !important;
   }
-  .editor #durationInput { accent-color: #6de0c0 !important; }
-  .editor #reverbDecay { accent-color: #b99ae7 !important; }
+  .editor #durationInput { --range-fill: #6de0c0; }
+  .editor #reverbDecay { --range-fill: #b99ae7; }
+  .editor :is(#durationInput, #reverbDecay) {
+    min-height: 24px;
+    margin-block: 0;
+    accent-color: var(--range-fill) !important;
+  }
+  /* Native sliders remain available without the Hub's live position, in
+     forced colours and in browsers without these range pseudo-elements. */
+  @media (forced-colors: none) {
+    @supports selector(&) and (selector(input::-webkit-slider-thumb) or selector(input::-moz-range-thumb)) {
+      .editor :is(#durationInput, #reverbDecay)[style*="--hub-range-progress"] {
+        --handle-w: 10px;
+        --handle-h: 16px;
+        --rail-h: 6px;
+        /* The movable part of the rail runs between the two thumb centres. */
+        --range-bar:
+          linear-gradient(to right, var(--range-fill) var(--hub-range-progress), #3d4041 var(--hub-range-progress))
+          center / calc(100% - var(--handle-w)) 100% no-repeat,
+          linear-gradient(to right, var(--range-fill) 50%, #3d4041 50%);
+        appearance: none;
+        padding: 0 !important;
+        border: 0 !important;
+        background: transparent !important;
+        &::-webkit-slider-runnable-track {
+          height: var(--rail-h);
+          border-radius: 2px;
+          background: var(--range-bar);
+        }
+        &::-moz-range-track {
+          height: var(--rail-h);
+          border-radius: 2px;
+          background: var(--range-bar);
+        }
+        &::-webkit-slider-thumb {
+          appearance: none;
+          width: var(--handle-w);
+          height: var(--handle-h);
+          margin-top: calc((var(--rail-h) - var(--handle-h)) / 2);
+          border: 0;
+          border-radius: 2px;
+          background: #e1e8ec;
+          box-shadow: 0 1px 2px #0006;
+        }
+        &::-moz-range-thumb {
+          width: var(--handle-w);
+          height: var(--handle-h);
+          border: 0;
+          border-radius: 2px;
+          background: #e1e8ec;
+          box-shadow: 0 1px 2px #0006;
+        }
+        @media (pointer: coarse) {
+          --handle-w: 16px;
+          --handle-h: 24px;
+        }
+      }
+    }
+  }
 
   /* A long description must not intercept a click on the next parameter.
      Preserve the original focus, hover and Escape handlers. */
@@ -313,50 +399,94 @@ body[data-hub-lab="spectral"] #stretchMode, #pitchMode, #highpassMode, #pitchLow
   .chainDiagram .chainBlock:enabled:hover { background: var(--cl-hover) !important; }
   .chainDiagram .chainTerminal { min-width: 0 !important; padding-inline: 6px !important; }
 
-  /* Allow the context row to keep measuring against the true button position. */
-  @media (min-width: 1040px) {
+  /* Measure the contextual row against real button positions. Reserving the
+     same caption column across labs also keeps the first controls aligned. */
+  @media (min-width: 750px) {
+    .editor :is(.modeButtons, .effectChain, .sourceBand) {
+      column-gap: var(--curve-control-gap) !important;
+    }
+    .editor :is(.modeButtons, .effectChain) {
+      padding-left: var(--curve-controls-left) !important;
+    }
+    .editor :is(.modeButtons, .effectChain)::before {
+      margin-left: calc(-1 * var(--curve-controls-left));
+    }
     .editor :is(.modeButtons, .effectChain, .sourceBand)::before {
       content: "Curve";
       box-sizing: border-box;
-      padding-left: 47px;
-      flex: none;
+      padding-left: var(--curve-caption-left);
+      flex: 0 0 calc(var(--curve-controls-left) - var(--curve-control-gap));
+      min-width: 0;
       color: #f2cf71;
       font-size: 12px;
-      font-weight: 650;
+      font-weight: 600;
       align-self: center;
       pointer-events: none;
     }
     .editor .channelTools::before {
       content: "Render";
+      margin-left: 6px;
       color: var(--cl-secondary);
       font-size: 12px;
       pointer-events: none;
     }
+    .editor .parameterBar { padding-right: 12px !important; }
     /* Reserve the same label column in all three Oscillator rows. */
     body[data-hub-lab="oscillator"] .editor {
-      --osc-control-start: 95px;
       & .sourceBand {
-        --label-gap: 12px;
+        --curve-control-gap: 12px;
         justify-content: flex-start !important;
-        column-gap: var(--label-gap) !important;
       }
-      & .sourceBand::before {
-        flex-basis: calc(var(--osc-control-start) - var(--label-gap));
-        min-width: 0;
-      }
-      & .sourceBand .curveActions { margin-inline-start: auto !important; }
       & .modeButtons::before { content: none; }
-      & :is(.controlBand, .modeButtons) { padding-left: var(--osc-control-start) !important; }
+      & .controlBand { padding-left: var(--curve-controls-left) !important; }
     }
-    .editor .durationPanel { padding-inline: 47px 12px !important; }
-    .editor .curveActions { margin-right: 12px !important; }
-    body[data-hub-lab="granular"] .legend { grid-template-columns: minmax(0, 1fr) auto; }
+    .editor .durationPanel { padding-inline: var(--curve-caption-left) 12px !important; }
+    .editor .curveActions {
+      margin-inline: auto 12px !important;
+      padding-inline: 0 !important;
+      align-self: center !important;
+    }
+    body:is([data-hub-lab="audio"], [data-hub-lab="space"]) .legend {
+      grid-template-columns: minmax(0, 1fr) auto !important;
+    }
+    body[data-hub-lab="granular"] .legend {
+      display: flex !important;
+      flex-wrap: wrap;
+    }
+    body[data-hub-lab="granular"] .legend > .modeButtons { min-width: 0; }
+  }
+  @media (min-width: 750px) and (max-width: 1039px) {
+    /* Use the same two rows for a tall, narrow window as for compact mode. */
+    body[data-hub-lab="oscillator"] .editor:has(> .resynthesisActive > #resynthesisControls:not([hidden])) {
+      --hub-inline-controls: 1;
+    }
+  }
+  @media (max-width: 1039px) {
+    .editor { --curve-control-gap: 4px; }
+    .editor :is(.curveMode, .effectChain > .effectModule, .soundModes > button) {
+      min-width: 48px !important;
+      padding-inline: 6px !important;
+    }
+    .editor :is(#clearCurveButton, #resetButton) {
+      min-width: 0 !important;
+      padding-inline: 8px !important;
+    }
+    .editor .channelTools select {
+      min-width: 112px !important;
+      width: 112px !important;
+      padding-inline: 8px 16px !important;
+    }
+  }
+  @media (pointer: fine) and (max-width: 900px) {
+    .editor :is(.curveMode, .effectChain > .effectModule, .soundModes > button) { border-block-width: 5px !important; }
+    .editor :is(.parameterButton, .waveformButton) { border-block-width: 3px !important; }
   }
   @media (forced-colors: active) {
     .editor button.active { border-color: Highlight !important; }
     .editor button.enabled:not(.active) { text-decoration: underline; }
   }
   @media (pointer: coarse) {
+    .editor .curveActions button::before { height: 100%; }
     .editor :is(#clearCurveButton, #resetButton, select, #durationInput, #reverbDecay, .chainBlock) {
       min-height: 44px !important;
     }

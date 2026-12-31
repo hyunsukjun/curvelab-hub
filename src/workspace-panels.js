@@ -1,6 +1,8 @@
+import {connectAnalysis} from './inspector-analysis.js?v=web-mac138';
 import {lanePaint, requestOutputTones} from './output-tones.js?v=graphite68-1';
+import {paintWaveTimeLabels} from '../labs/audio/src/waveform-view.js?v=web-wave138';
 import {waveformDivisions} from './curve-stroke.js?v=hub-appearance1';
-import {stageName} from './history-ui.js?v=mac-shell1';
+import {stageName} from './history-ui.js?v=web-mac138';
 
 const $ = id => document.getElementById(id);
 const inspectorDetails = {
@@ -21,6 +23,30 @@ export function connectWorkspacePanels({layout, refresh, prepareResult}) {
   const inspector = $('inspector');
   const canvas = $('output-wave');
   const context = canvas.getContext('2d');
+  const mode = $('result-mode');
+  let sonogram = false, analysisFailed = false, map = null;
+  const updateAnalysis = connectAnalysis(inspector, refresh, {
+    visible: () => sonogram && !resultWave.hidden,
+    draw(packet, buffer) {
+      if (packet !== result) return;
+      map = buffer;
+      queuePaint();
+    },
+    unavailable() {
+      analysisFailed = true;
+      mode.hidden = true;
+      setMode(false);
+    }
+  });
+  function setMode(enabled) {
+    sonogram = enabled;
+    mode.textContent = enabled ? 'Sonogram' : 'Waveform';
+    mode.setAttribute('aria-pressed', String(enabled));
+    map = null;
+    refresh();
+    queuePaint();
+  }
+  mode.onclick = () => setMode(!sonogram);
   let resultOpen = true;
   let chainOpen = true;
   let result, envelope, envelopePacket, pendingPacket;
@@ -71,7 +97,12 @@ export function connectWorkspacePanels({layout, refresh, prepareResult}) {
     inspectorToggle.setAttribute('aria-expanded', String(open));
     if (!open && inspector.contains(document.activeElement)) inspectorToggle.focus({preventScroll: true});
     layout();
-    if (open) refresh();
+    refresh();
+  }
+  // Start with the Mac sidebar where there is room. Never override a manual toggle on resize.
+  if (matchMedia('(min-width: 1280px) and (min-height: 800px) and (pointer: fine)').matches) {
+    inspector.hidden = false;
+    inspectorToggle.setAttribute('aria-expanded', 'true');
   }
   inspectorToggle.onclick = () => toggleInspector(inspector.hidden);
   $('inspect-close').onclick = () => toggleInspector(false);
@@ -87,7 +118,8 @@ export function connectWorkspacePanels({layout, refresh, prepareResult}) {
     const curve = active && editor?.querySelector('canvas[data-active-label]')?.dataset;
     const heading = curve?.activeLabel || lab || 'Inspector';
     const color = curve?.activeColor || '';
-    const rows = [['Lab', lab]];
+    const file = $('input-name').textContent;
+    const rows = [];
     if (active && editor) {
       for (const readout of editor.querySelectorAll('.currentValues .readout')) {
         if (readout.hidden || editor.defaultView.getComputedStyle(readout).display === 'none') continue;
@@ -105,13 +137,35 @@ export function connectWorkspacePanels({layout, refresh, prepareResult}) {
         if (value) rows.push([label, value]);
       }
     }
-    const signature = JSON.stringify([heading, color, rows]);
+    const signature = JSON.stringify([lab, file, heading, color, rows]);
     if (signature === inspectorText) return;
     inspectorText = signature;
+    if ($('inspect-lab').textContent !== lab) {
+      $('inspect-lab').textContent = lab;
+      $('inspector-values').parentElement.scrollTop = 0;
+    }
+    if ($('inspect-file').title !== file) {
+      $('inspect-file').textContent = file;
+      $('inspect-file').title = file;
+    }
     const title = $('inspector-title');
+    title.hidden = heading === lab;
     if (title.textContent !== heading) title.textContent = heading;
     title.style.setProperty('--curve-color', color);
-    $('inspector-values').replaceChildren(...rows.map(([label, value]) => {
+    // During playback only the changing values need to be repainted.
+    const values = $('inspector-values');
+    if (values.children.length === rows.length &&
+        rows.every(([label], i) => values.children[i].firstChild.textContent === label)) {
+      rows.forEach(([, value], i) => {
+        const row = values.children[i];
+        if (row.lastChild.textContent !== value) {
+          row.lastChild.textContent = value;
+          row.classList.toggle('long-detail', value.length > 17);
+        }
+      });
+      return;
+    }
+    values.replaceChildren(...rows.map(([label, value]) => {
       const row = document.createElement('div');
       const name = document.createElement('dt');
       const data = document.createElement('dd');
@@ -145,11 +199,11 @@ export function connectWorkspacePanels({layout, refresh, prepareResult}) {
       cancelTones?.();
       tones = cancelTones = null;
       result = packet;
+      map = null;
       envelope = envelopePacket = pendingPacket = null;
       context?.clearRect(0, 0, canvas.width, canvas.height);
       if (packet) {
         canvas.style.setProperty('--output-wave-height', Math.max(84, 24 + 16 * packet.channels.length) + 'px');
-        canvas.setAttribute('aria-label', `${packet.channels.length}-channel output waveform`);
       }
     }
     const metadata = $('result-meta');
@@ -162,6 +216,12 @@ export function connectWorkspacePanels({layout, refresh, prepareResult}) {
     const wasVisible = !resultWave.hidden;
     resultFold.disabled = !packet;
     resultWave.hidden = !packet || !resultOpen;
+    mode.hidden = resultWave.hidden || analysisFailed;
+    if (packet) {
+      const kind = sonogram ? 'sonogram, strongest channel per band' : 'waveform';
+      const description = `${packet.channels.length}-channel output ${kind}`;
+      if (canvas.getAttribute('aria-label') !== description) canvas.setAttribute('aria-label',description);
+    }
     resultFold.setAttribute('aria-expanded', String(!resultWave.hidden));
     if (wasVisible !== !resultWave.hidden) {
       layout();
@@ -242,46 +302,59 @@ export function connectWorkspacePanels({layout, refresh, prepareResult}) {
     const style = getComputedStyle(resultWave);
     const left = parseFloat(style.getPropertyValue('--output-axis-start'));
     const insetEnd = parseFloat(style.getPropertyValue('--output-axis-end'));
-    const right = Math.max(left + 1, width - insetEnd), bottom = height - 22;
+    const right = Math.max(left + 1, width - insetEnd), bottom = height - 19;
     const span = right - left;
     const packet = result;
     const duration = packet.channels[0].length / packet.sampleRate;
     canvas.width = Math.max(1, Math.round(width * scale));
     canvas.height = Math.max(1, Math.round(height * scale));
     context.scale(scale, scale);
-    context.font = '500 11px system-ui';
-    context.strokeStyle = '#33393c';
-    context.fillStyle = '#aebcca';
+    context.font = '11px system-ui';
+    context.strokeStyle = '#96aabb34';
     const ticks = waveformDivisions(span);
     for (let i = 0; i <= ticks; i++) {
       const x = left + span * i / ticks;
       context.beginPath();
-      context.moveTo(x, 2);
+      context.moveTo(x, 0);
       context.lineTo(x, bottom);
       context.stroke();
-      context.textAlign = i === 0 ? 'left' : i === ticks ? 'right' : 'center';
-      context.fillText(`${(duration * i / ticks).toFixed(2)} s`, x, height - 6);
     }
+    paintWaveTimeLabels(context, left, span, bottom + 12.5, ticks, duration);
     context.textAlign = 'right';
+    context.textBaseline = 'middle';
+    if (sonogram) {
+      if (map) context.drawImage(map,left,0,span,bottom);
+      context.fillStyle = '#b8c9d8';
+      context.fillText('18k',left-15,8);
+      context.fillText('35 Hz',left-15,bottom-6);
+      if (!map) {
+        context.textAlign = 'center';
+        context.fillText('Analysing…',left+span/2,bottom/2);
+      }
+      updateCursor(duration);
+      return;
+    }
     const laneHeight = bottom / packet.channels.length;
     for (let ch = 0; ch < packet.channels.length; ch++) {
       const middle = laneHeight * (ch + .5);
       const level = laneHeight * .46;
-      context.fillStyle = '#aebcca';
-      context.fillText(packet.channels.length === 2 ? 'LR'[ch] : String(ch + 1), left - 12, middle + 4);
-      context.strokeStyle = '#373d40';
-      context.beginPath();
-      context.moveTo(left, middle);
-      context.lineTo(right, middle);
-      context.stroke();
+      context.fillStyle = '#c9dae8';
+      context.fillText(packet.channels.length === 2 ? 'LR'[ch] : String(ch + 1), left - 15, middle);
+      context.fillStyle = '#96aabb32';
+      context.fillRect(left, middle, span, 1 / scale);
       const lane = envelope?.[ch];
-      if (!lane) continue;
+      if (!lane?.length) continue;
       context.fillStyle = lanePaint(context, tones?.[ch], ch, left, right);
       context.beginPath();
       const count = lane.length / 2;
       const clip = value => Math.max(-1, Math.min(1, value * visibleGain));
-      for (let i = 0; i < count; i++) context.lineTo(left + span * i / count, middle - clip(lane[i * 2 + 1]) * level);
-      for (let i = count - 1; i >= 0; i--) context.lineTo(left + span * i / count, middle - clip(lane[i * 2]) * level);
+      // Each peak stands for an interval. Center it and cover both edges, even for a one-frame file.
+      context.moveTo(left, middle - clip(lane[1]) * level);
+      for (let i = 0; i < count; i++) context.lineTo(left + span * (i + .5) / count, middle - clip(lane[i * 2 + 1]) * level);
+      context.lineTo(right, middle - clip(lane[lane.length - 1]) * level);
+      context.lineTo(right, middle - clip(lane[lane.length - 2]) * level);
+      for (let i = count - 1; i >= 0; i--) context.lineTo(left + span * (i + .5) / count, middle - clip(lane[i * 2]) * level);
+      context.lineTo(left, middle - clip(lane[0]) * level);
       context.closePath();
       context.fill();
     }
@@ -295,5 +368,5 @@ export function connectWorkspacePanels({layout, refresh, prepareResult}) {
       queuePaint();
     }
   });
-  return {setChain, updateInspector, updateResult};
+  return {setChain, updateInspector, updateResult, updateAnalysis};
 }

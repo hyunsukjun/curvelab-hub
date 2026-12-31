@@ -1,7 +1,7 @@
 // Hub input adapter. Volume, deletion and fade calculations use the pinned Audio core.
 import {volumePoints,volumeNorm,volumeDb,volumeLabel,volumeGainAt,putVolumePoint,eraseVolumePoint,hasSourceVolume} from '../labs/audio/src/source-volume.js?v=20261028-volume-line1';
 import {volumePointer,volumeHit} from '../labs/audio/src/source-volume-view.js?v=20261028-volume-line1';
-import {tooltipLanguage} from './tooltip-language.js?v=hub-bank-first-point1';
+import {tooltipLanguage} from './tooltip-language.js?v=web-mac138';
 export function connectSourceEditor(session,repaint,getView=()=>({start:0,end:session.view().current?.frames||0}),seek=()=>{},beforeVolume=()=>{},busyChanged=()=>{},getCursor=()=>getView().start,toolChanged=()=>{}){
  const $=id=>document.getElementById(id),wave=$('wave');let gesture=null,view=null,held=false,latched=false,volumeTool='pen',selected=0,pending=false,lastNode=null;
  let keyboardRange=null;
@@ -159,7 +159,11 @@ export function connectSourceEditor(session,repaint,getView=()=>({start:0,end:se
   const active=!!v.edit&&!v.activeJob&&!pending,n=v.current?.frames||0,volume=editing();
   $('delete').disabled=!active||volume||!v.edit.selection;$('undo-edit').disabled=!active||!v.edit.canUndo;$('redo-edit').disabled=!active||!v.edit.canRedo;
   $('source-reverse').disabled=!active||n<2||!!gesture;
-  for(const [id,tool]of [['source-pen','pen'],['source-eraser','eraser']]){$(id).disabled=!active||!n;$(id).setAttribute('aria-pressed',String(volume&&activeTool()===tool));}$('volume-reset').hidden=!v.edit?.volume?.length;$('volume-reset').disabled=!active||!v.edit?.volume?.length;
+  for(const [id,tool]of [['source-select',null],['source-pen','pen'],['source-eraser','eraser']]){
+   const button=$(id);if(!button)continue;
+   button.disabled=!active||!n;button.setAttribute('aria-pressed',String(tool===null?!volume:volume&&activeTool()===tool));
+  }
+  $('volume-reset').hidden=!v.edit?.volume?.length;$('volume-reset').disabled=!active||!v.edit?.volume?.length;
   wave.setAttribute('aria-disabled',String(!active||!n));wave.dataset.volumeEditing=String(!!volume);wave.dataset.volumeTool=activeTool();
   wave.setAttribute('aria-label',volume?(activeTool()==='eraser'?'Source volume eraser. Click an interior point to delete. Audio regions and endpoints stay protected. Escape exits.':'Source volume envelope, mute to +6 dB. Click to add; drag to move. Option-click deletes interior points. Arrow keys adjust. Home resets a point to 0 dB. Escape cancels.'):'Source waveform. Click to seek or drag to select. Shift and Left or Right adjusts the selection. Command shows volume editing.');
   wave.setAttribute('aria-keyshortcuts',volume?'ArrowLeft ArrowRight ArrowUp ArrowDown Home Enter Delete Escape':'Shift+ArrowLeft Shift+ArrowRight Shift+Home Shift+End Control+A Meta+A Delete Escape');
@@ -171,28 +175,45 @@ export function connectSourceEditor(session,repaint,getView=()=>({start:0,end:se
  }
  function paint(ctx,w,h,v){
   const n=v.current?.frames||0;if(!n||!v.edit)return;const viewport=getView(),span=Math.max(1,viewport.end-viewport.start),x=f=>64+(f-viewport.start)/span*(w-76),range=gesture?.kind==='select'?[Math.min(gesture.start,gesture.at),Math.max(gesture.start,gesture.at)]:v.edit.selection;
-  if(range&&range[1]>range[0]){ctx.save();ctx.beginPath();ctx.rect(64,0,w-76,h);ctx.clip();ctx.fillStyle='#8abdED25';ctx.fillRect(x(range[0]),0,x(range[1])-x(range[0]),h);ctx.strokeStyle='#9dcafa';ctx.strokeRect(x(range[0]),1,x(range[1])-x(range[0]),h-2);ctx.restore();}
+  const g=geom({width:w,height:h}),height=g.bottom-g.top;
+  ctx.save();ctx.beginPath();ctx.rect(g.left,g.top,g.width,height);ctx.clip();
+  if(range&&range[1]>range[0]){ctx.fillStyle='#91bde970';ctx.fillRect(x(range[0]),g.top,x(range[1])-x(range[0]),height);}
   for(const [side,id]of [['fadeIn','fade-in-handle'],['fadeOut','fade-out-handle']]){
    const f=gesture?.kind===side?gesture.value:v.edit[side],at=side==='fadeIn'?f:n-f,fraction=(at-viewport.start)/span;
    $(id).hidden=editing()||fraction<0||fraction>1;$(id).style.left=`calc(${fraction*100}% + ${64-76*fraction}px)`;
    const help = side === 'fadeIn' ? 'Drag to set the fade-in length.' : 'Drag to set the fade-out length.';
    $(id).title = `${tooltipLanguage.text('hub.'+side, help)} · ${seconds(f/v.current.sampleRate)} s`;
-   if(f){ctx.strokeStyle='#a6c3d0';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(x(side==='fadeIn'?0:n),h-8);ctx.lineTo(x(at),8);ctx.stroke();ctx.setLineDash([]);}
+   if(f){ctx.strokeStyle='#afd0dd';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x(side==='fadeIn'?0:n),g.bottom);ctx.lineTo(x(at),g.top);ctx.stroke();}
+  }
+  ctx.restore();
+  if(gesture&&!editing()){
+   const {kind,start,at,value}=gesture;
+   const frames=kind==='select'?Math.abs(at-start):value;
+   const name=kind==='select'?'Selection':kind==='fadeIn'?'Fade In':'Fade Out';
+   ctx.save();ctx.fillStyle='#c9dae8';ctx.font='11px system-ui';ctx.textAlign='left';ctx.textBaseline='middle';
+   ctx.fillText(`${name} · ${seconds(frames/v.current.sampleRate)} s`,8,12,Math.max(1,w-90));ctx.restore();
   }
   const state=gesture?.kind==='volume'?gesture.draft:model(v);if(!editing()&&!hasSourceVolume(state))return;
-  const g=geom({width:w,height:h}),height=g.bottom-g.top,y=gain=>g.bottom-volumeNorm(gain)*height,points=volumePoints(state,n);
+  const y=gain=>g.bottom-volumeNorm(gain)*height,points=volumePoints(state,n);
   ctx.save();ctx.beginPath();ctx.rect(g.left,g.top,g.width,height);ctx.clip();
   if(editing()){
-   ctx.fillStyle='#191b1ca6';ctx.fillRect(g.left,g.top,g.width,height);
+   ctx.fillStyle='#191b1c59';ctx.fillRect(g.left,g.top,g.width,height);
    for(const db of [6,0,-12,-24,-48]){ctx.strokeStyle=db===0?'#c3d3e361':'#9faebf29';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(g.left,y(10**(db/20)));ctx.lineTo(g.left+g.width,y(10**(db/20)));ctx.stroke();}
   }
   const anchors=[{frame:viewport.start,gain:volumeGainAt(state.volume,viewport.start)},...points.filter(p=>p.frame>viewport.start&&p.frame<viewport.end),{frame:viewport.end,gain:volumeGainAt(state.volume,viewport.end)}];
-  ctx.strokeStyle='#8fc5f5';ctx.lineWidth=editing()?1.7:1.1;ctx.beginPath();anchors.forEach((p,i)=>{if(i)ctx.lineTo(x(p.frame),y(p.gain));else ctx.moveTo(x(p.frame),y(p.gain));});ctx.stroke();
-  if(editing())for(const [i,p]of points.entries()){if(p.frame<viewport.start||p.frame>viewport.end)continue;ctx.beginPath();ctx.arc(x(p.frame),y(p.gain),i===selected?4.5:3.2,0,Math.PI*2);ctx.fillStyle=i===selected?'#edf4fb':'#8fc5f5';ctx.fill();}
+  ctx.strokeStyle='#91bde9';ctx.lineWidth=editing()?2:1.1;ctx.lineJoin='round';ctx.beginPath();anchors.forEach((p,i)=>{if(i)ctx.lineTo(x(p.frame),y(p.gain));else ctx.moveTo(x(p.frame),y(p.gain));});ctx.stroke();
+  if(editing())for(const [i,p]of points.entries()){if(p.frame<viewport.start||p.frame>viewport.end)continue;ctx.beginPath();ctx.arc(x(p.frame),y(p.gain),i===selected?4:3,0,Math.PI*2);ctx.fillStyle=i===selected?'#edf6ff':'#91bde9';ctx.fill();}
   ctx.restore();if(!editing())return;
   ctx.save();ctx.font='11px -apple-system, BlinkMacSystemFont, sans-serif';ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillStyle='#191b1c';ctx.fillRect(0,g.top,g.left-2,height);ctx.fillStyle='#bec8d2';
-  for(const db of (height<100?[0,-24]:[6,0,-12,-24,-48]))ctx.fillText(`${db>0?'+':''}${db} dB`,g.left-7,Math.max(g.top+7,y(10**(db/20))));ctx.fillText('−∞',g.left-7,g.bottom-5);
-  const p=points[selected];if(p){ctx.fillStyle='#191b1c';ctx.fillRect(0,0,w,21);ctx.fillStyle='#e1e8ef';ctx.textAlign='left';ctx.fillText(`Source volume · ${volumeLabel(p.gain)} · ${(p.frame/(v.current.sampleRate||48000)).toFixed(3)} s`,8,12);}
+  // Give 0 dB and mute priority at compact heights. The scale itself stays fixed.
+  const labels=[Math.max(g.top+6,y(1)),g.bottom-6];
+  ctx.fillText('0 dB',g.left-9,labels[0]);ctx.fillText('−∞',g.left-9,labels[1]);
+  for(const db of [6,-24,-12,-48]){
+   const row=Math.max(g.top+6,y(10**(db/20)));
+   if(labels.some(placed=>Math.abs(placed-row)<12))continue;
+   labels.push(row);ctx.fillText(`${db>0?'+':''}${db} dB`,g.left-9,row);
+  }
+  const p=points[selected];if(p){ctx.fillStyle='#191b1c';ctx.fillRect(0,0,w,21);ctx.fillStyle='#e1e8ef';ctx.textAlign='left';ctx.fillText(`Source volume · ${volumeLabel(p.gain)} · ${(p.frame/(v.current.sampleRate||48000)).toFixed(3)} s`,8,12,w-16);}
   ctx.restore();
  }
  return {render,paint,get busy(){return pending;},get dragging(){return !!gesture;},get tool(){return latched?volumeTool:null;},setTool(tool){if(pending||gesture||!editable())return false;latched=tool!==null;volumeTool=tool||'pen';refresh();toolChanged(tool);return true;}};

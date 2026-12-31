@@ -1,4 +1,4 @@
-import {tooltipLanguage} from './tooltip-language.js?v=hub-bank-first-point1';
+import {tooltipLanguage} from './tooltip-language.js?v=web-mac138';
 
 export function stageName(stage) {
  return stage.number?`${stage.label.split(' · ')[0]} ${stage.number}`:stage.label;
@@ -30,6 +30,7 @@ export function renderSavedHistory(root,view,{names,colors,disabled,select,remov
   event.preventDefault();
   if(!event.repeat&&!disabled)(event.shiftKey?redoRemove:undoRemove)();
  };
+ const previous=root.querySelector('[aria-current="step"]')?.dataset.node;
  const focused=root.contains(document.activeElement)?document.activeElement:null;
  const byParent=new Map();
  for(const stage of view.history){
@@ -79,6 +80,16 @@ export function renderSavedHistory(root,view,{names,colors,disabled,select,remov
  const originals=(byParent.get(null)||[]).filter(stage=>byParent.has(stage.id));
  root.replaceChildren(...(originals.length?[branch(originals,true)]:[]));
  refreshSavedHistoryTitles(root,view);
+ if(previous!==view.current?.id){
+  const active=root.querySelector('[aria-current="step"]');
+  if(active)requestAnimationFrame(()=>{
+   if(!active.isConnected||!root.clientWidth)return;
+   const b=active.getBoundingClientRect(),r=root.getBoundingClientRect();
+   // Reveal the new step without scrolling the surrounding editors.
+   if(b.left<r.left)root.scrollLeft+=b.left-r.left;
+   else if(b.right>r.right)root.scrollLeft+=b.right-r.right;
+  });
+ }
  if(focused){
   const target=buttons.find(b=>b.dataset.node===focused.dataset.node)||buttons.find(b=>b.dataset.node===view.current?.id);
   // Retain the history shortcuts when deleting the last visible stage.

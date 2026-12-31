@@ -1,4 +1,4 @@
-import {helpTranslations} from './help-translations.js?v=mac-shell1';
+import {helpTranslations} from './help-translations.js?v=web-mac138';
 
 // English leads the menu. The other languages follow their English names.
 const languages = [

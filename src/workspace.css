@@ -40,7 +40,7 @@ body > main {
 }
 #work-area:has(> #inspector:not([hidden])) {
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 10px;
+  gap: max(1px, 8px - var(--hub-rail-safe) - var(--hub-scrollbar-inset, 0px));
 }
 #workspace-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 /* The first Timbre edit clears the ready message. Keep that one-line
@@ -102,6 +102,7 @@ body > main {
   cursor: pointer;
 }
 #workspace-header .file:has(input:disabled) { opacity: .45; pointer-events: none; }
+#workspace-format { display: none; }
 #export-format { font-size: 10px; color: #aebdca; letter-spacing: .02em; }
 
 #workspace-content #labs { gap: 5px; margin-bottom: 8px; }
@@ -206,12 +207,13 @@ body > main {
 #chain-current, #result-meta { min-width: 0; overflow-wrap: anywhere; color: #b6c3cf; font-size: 12px; }
 #history button[aria-current="step"] {
   border-color: var(--section-accent);
-  box-shadow: inset 0 0 0 1px var(--section-accent);
-  background: #4a5663;
+  box-shadow: none;
+  background: var(--plot-surface);
   color: #fff;
 }
 .route:not(:has(> :not([hidden]):not(:empty))) { display: none; }
 #curve-drawing-tools { margin-inline-end: 4px; }
+#curve-drawing-tools #source-select { display: none; }
 
 #result-panel { margin-top: 6px; }
 #result-wave {
@@ -220,18 +222,20 @@ body > main {
   position: relative;
 }
 #output-wave { display: block; width: 100%; height: var(--output-wave-height, 84px); }
-#output-cursor { position: absolute; top: 0; bottom: 21px; left: calc(var(--output-axis-start) + (100% - var(--output-axis-start) - var(--output-axis-end)) * var(--output-progress, 0)); border-left: 1px solid #d8e5ef; pointer-events: none; }
+#output-cursor { position: absolute; top: 0; bottom: 19px; left: calc(var(--output-axis-start) + (100% - var(--output-axis-start) - var(--output-axis-end)) * var(--output-progress, 0)); border-left: 1px solid #d8e5ef; pointer-events: none; }
 
 #inspector {
   align-self: stretch;
-  width: clamp(218px, 21vw, 290px);
+  width: clamp(218px, 19vw, 320px);
   min-width: 0;
   min-height: 0;
   overflow: auto;
-  padding: 0 10px 10px;
+  padding: 0;
   margin-inline-end: calc(var(--hub-rail-safe) + var(--hub-scrollbar-inset, 0px));
-  border-radius: 5px;
-  background: var(--plot-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: transparent;
 }
 .inspector-head {
   position: sticky;
@@ -313,6 +317,7 @@ body > main {
     /* Leave room for the 8-channel plot and its header while the Inspector scrolls. */
     grid-template-rows: minmax(0, 1fr) min(30dvh, 240px, max(80px, 100% - var(--output-reserve, 220px)));
   }
+  #work-area:has(> #inspector:not([hidden])) { gap: 6px; }
   #inspector { width: auto; margin-inline-start: calc(var(--hub-rail-safe) + var(--hub-scrollbar-inset, 0px)); border-left: 0; border-top: 1px solid var(--hub-control-edge); }
   #workspace-header:has(#import-error:not([hidden])) {
     grid-template-areas: "brand commands . inspector" "warning warning warning warning";
@@ -357,14 +362,14 @@ body > main {
   #chain-panel { display: flex; align-items: flex-start; flex-wrap: wrap; column-gap: 8px; }
   #chain-panel .chain-head { flex: none; max-width: 100%; padding-right: 0; }
   /* Reserve the Modified badge before a drag so the saved stages stay put. */
-  #chain-panel:has(#history:not(:empty,[hidden])) .chain-head { min-width: 270px; }
+
   /* Narrow Inspector layouts still need room for a stage and the action. */
   #chain-panel .history-band { flex: 1 0 min(100%, 365px); margin: 0; align-items: center; min-width: 0; flex-wrap: nowrap; min-height: 34px; }
   #chain-panel .history-band:has(#history:is(:empty,[hidden])) { flex-basis: 128px; }
   #chain-panel #history { min-width: 0; padding-block: 3px; }
   #chain-panel .history-origin { max-width: 120px; }
   #chain-panel #continue-output { flex: none; margin-block-start: 0; }
-  #chain-panel #chain-fold:disabled { visibility: hidden; }
+  #chain-panel #chain-fold:disabled { opacity: .45; }
 }
 /* With no stages, the first Timbre edit reveals Process from Here. Keep
    that action next to the title if it fits, or reserve its own row. */
@@ -397,7 +402,7 @@ body > main {
   #input-caption { cursor: help; }
   .source > .bar { column-gap: 8px; }
   .source > .bar > .source-file-meta { flex-basis: 250px; gap: 6px; }
-  .source > .bar:has(#restore-original:not([hidden])) > .source-file-meta { flex-basis: 300px; }
+
   .source > .bar > .actions { column-gap: 6px; }
   #chain-panel { margin-bottom: 4px; }
   #draft-state { white-space: nowrap; }
@@ -417,7 +422,7 @@ body > main {
   @media (min-width: 1120px) and (max-height: 800px) {
     #workspace-top { display: flex; align-items: center; gap: 10px; }
     #workspace-header { display: contents; }
-    #workspace-header .workspace-actions { flex: none; }
+    #workspace-header .workspace-actions { flex: none; gap: 1px; }
     #workspace-header #inspect-toggle { flex: none; order: 1; width: auto; }
     #workspace-header #import-error { flex: 0 1 auto; max-width: 380px; }
     .workspace-transport { min-width: 0; flex: 1 0 630px; padding: 0; }
@@ -484,7 +489,7 @@ body > main {
        (min-width: 761px) and (max-width: 1119px),
        (min-width: 761px) and (pointer: coarse) {
   #workspace-top {
-    --command-space: 123px;
+    --command-space: 193px;
     --output-space: clamp(373px, 39vw, 640px);
     --icon-space: calc(var(--output-value) + 10px);
     display: grid;
@@ -518,9 +523,24 @@ body > main {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
   }
   @media (pointer: coarse) {
-    #workspace-top { --command-space: 146px; }
+    #workspace-top { --command-space: 236px; }
   }
-  #workspace-top:has(#export-format:not([hidden])) { --command-space: 168px; }
+  #workspace-format {
+    display: block;
+    grid-area: 1 / 3;
+    justify-self: center;
+    padding: 4px 9px;
+    border-radius: 2px;
+    background: var(--plot-surface);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  #export-format, #workspace-top:has(:is(#import-error,#cancel):not([hidden])) #workspace-format { display: none; }
+  @media (max-width: 880px) {
+    #workspace-header h1 { padding-left: 0; font-size: 13px; }
+    #workspace-top .transport { margin-right: 2px; gap: 0; }
+    #workspace-top #clock { font-size: 14px; padding-inline: 8px; }
+  }
 }
 #workspace-content #input-actions { gap: 4px; max-width: 100%; }
 #workspace-content :is(.shared-tools,.zoom-tools) {
@@ -571,7 +591,7 @@ body > main {
   font-size: 14px;
   font-weight: 600;
 }
-#inspector-title::before {
+#inspector-title:not(:empty)::before {
   content: "";
   flex: none;
   width: 7px;
@@ -580,12 +600,7 @@ body > main {
   background: var(--curve-color, var(--secondary-ink));
 }
 #inspect-close { font-size: 0; }
-#inspect-close::before {
-  content: "";
-  display: inline-block;
-  border: 5px solid transparent;
-  border-right: 7px solid;
-}
+
 #inspector-values > div { padding-inline: 0; border-color: #35393b; }
 #inspector-values > div.long-detail { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 #inspector-values > div.long-detail dd { text-align: left; font: inherit; font-size: 12px; }
@@ -609,3 +624,145 @@ body > main {
 @media (min-width: 761px) and (max-width: 950px) {
   #work-area:has(> #inspector:not([hidden])) #labs button { min-width: 0; padding-inline: 3px; }
 }
+
+/* The desktop command strip shares the transport surface. */
+#workspace-header .edit-history-icon {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  background: transparent;
+  color: var(--secondary-ink);
+  border-color: transparent;
+}
+#workspace-header .edit-history-icon:enabled:hover { background: var(--control-hover); }
+#workspace-top .transport #monitor-loop[aria-pressed="true"],
+#workspace-top #inspect-toggle[aria-expanded="true"] { background: #393f43; color: #9cc9ed; }
+#workspace-header h1::before, #inspect-lab::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-inline-end: 7px;
+  background: var(--section-accent);
+  border-radius: 50%;
+  vertical-align: 2px;
+}
+#workspace-header h1::before { visibility: hidden; }
+main:has(#draft-state:not([hidden])) #workspace-header h1::before { visibility: visible; }
+#workspace-content :is(.chain-head, .source > .bar, .result-head) { padding-inline-start: 0; }
+#workspace-content :is(.chain-head, .result-head, .source-file-meta) { column-gap: 7px; }
+#workspace-content :is(#chain-caption,#input-caption,#result-caption) { font-size: 13px; }
+#workspace-content #restore-original { min-height: 26px; padding: 2px 8px; font-size: 12px; }
+#workspace-content #restore-original[aria-current="true"] {
+  color: var(--primary-ink);
+  border-color: var(--section-accent);
+  opacity: 1;
+}
+#chain-panel #history button { border-radius: 2px; font-size: 12px; font-weight: 500; }
+#chain-panel #history button:not([aria-current]) { background: #252728; border-color: #3a3d3e; color: #c4ced6; }
+#chain-panel #history button:enabled:hover { background: var(--control-hover); }
+#chain-panel #input-provenance { font-size: 11px; color: var(--secondary-ink); }
+#workspace-content #input-actions { flex-wrap: wrap; row-gap: 4px; }
+.input-edits { display: inline-flex; border: 1px solid var(--hub-control-edge); border-radius: 2px; }
+#workspace-content .input-edits :is(#source-reverse,#delete) { border: 0; }
+#workspace-content #zoom-fit { padding: 0 6px; min-width: 52px; color: var(--secondary-ink); }
+#zoom-factor {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  font-size: 11px;
+  color: #b9d8f2;
+  font-variant-numeric: tabular-nums;
+}
+#workspace-content .source-file-meta #metadata { white-space: normal; flex-shrink: 1; }
+#workspace-content .source-file-meta #input-name { flex: 0 1 auto; min-width: min(68px, 24%); }
+#workspace-content .source > .bar > .source-file-meta { min-width: 0; }
+#workspace-content .source > .bar > #input-actions { margin-inline-start: auto; }
+#workspace-content .source > .bar > #input-actions > * { flex: none; }
+#workspace-content .source > .bar > #input-actions .zoom-tools { display: inline-flex; }
+@media (pointer: fine) {
+  #workspace-content #labs button { min-height: 32px; padding-block: 4px; }
+  #workspace-content #input-actions :is(.shared-tools,.zoom-tools,.input-edits) button { min-height: 28px; height: 28px; }
+  #workspace-content #input-actions :is(.shared-tools,.zoom-tools,.input-edits) button:not(#zoom-fit) { min-width: 30px; width: 30px; }
+  #workspace-content #input-actions svg { width: 16px; height: 16px; }
+  #workspace-content #input-actions #zoom-fit { font-size: 12px; }
+  :root { --hub-rail-safe: 3px; }
+  #workspace-scroll { scrollbar-width: thin; }
+  #workspace-content .source > .bar > .source-file-meta { flex-basis: 254px; }
+  #workspace-content .source-file-meta #metadata { white-space: nowrap; }
+  #workspace-content .source > .bar { container-type: inline-size; }
+  @container (max-width: 740px) {
+    #workspace-content .source-file-meta #metadata { font-size: 10px; }
+    #workspace-content .source-file-meta #input-name { min-width: 42px; }
+    #workspace-content .source > .bar > .source-file-meta { flex-basis: 238px; }
+  }
+}
+@media (pointer: coarse) {
+  #workspace-header .edit-history-icon,
+  #workspace-content #restore-original, #workspace-content #input-actions button { min-width: 44px; min-height: 44px; }
+  #workspace-top .transport button { min-width: 44px; min-height: 44px; }
+}
+@media (max-width: 480px) {
+  #workspace-header h1::before { display: none; }
+  #workspace-header .workspace-actions { gap: 0; }
+  #workspace-header #export-format { display: none; }
+  #workspace-content .source > .bar > #input-actions { margin-left: 8px; justify-content: flex-start; max-width: calc(100% - 8px); }
+}
+@media (max-width: 380px), (max-width: 435px) and (pointer: coarse) {
+  #workspace-header {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "brand inspector" "commands commands" "warning warning";
+    row-gap: 0;
+  }
+  #workspace-header .workspace-actions { justify-content: flex-start; }
+}
+
+/* Independent Inspector panes. A long readout scrolls without pushing the plots off screen. */
+.inspector-readout, .analysis-panel { background: var(--plot-surface); border-radius: 3px; }
+.inspector-readout { flex: 1 0 175px; padding-inline: 10px; overflow-y: auto; }
+#inspect-lab { text-transform: uppercase; font-weight: 650; font-size: 13px; }
+#inspect-lab::before { background: #91bde9; }
+#inspect-file { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; font-size: 12px; color: var(--secondary-ink); }
+#inspector-title { margin: 12px 0 4px; font-size: 13px; }
+#inspector-values > div { padding-block: 4px; }
+#inspector-values dt { color: var(--secondary-ink); }
+.analysis-panel { position: relative; flex: 0 0 auto; overflow: hidden; }
+.analysis-panel[open] { flex: 1 0 184px; }
+.analysis-panel summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px;
+  height: 32px;
+  list-style: none;
+  cursor: pointer;
+  color: #c6d5df;
+  font-size: 12px;
+  font-weight: 600;
+}
+.analysis-panel summary::-webkit-details-marker { display: none; }
+.analysis-panel summary:focus-visible { outline: 2px solid #94caff; outline-offset: -2px; }
+.analysis-panel summary::after { content: ""; width: 6px; height: 6px; border-right: 1px solid; border-bottom: 1px solid; transform: rotate(-45deg); }
+.analysis-panel[open] summary::after { transform: translateY(-2px) rotate(45deg); }
+.analysis-panel summary span { order: 1; margin-inline-start: auto; font-size: 11px; color: var(--secondary-ink); }
+.analysis-source { padding: 0 10px; height: 18px; color: var(--secondary-ink); font-size: 11px; }
+.analysis-panel canvas { display: block; width: 100%; height: 100%; }
+.analysis-panel #spectrum, .sonogram-plot { position: absolute; inset: auto 0 0; height: calc(100% - 50px); min-height: 134px; }
+#sonogram-position { position: absolute; pointer-events: none; top: 6px; bottom: 18px; border-left: 1px solid #eee9; }
+@media (pointer: coarse) {
+  .analysis-panel summary { height: 44px; }
+  .analysis-panel #spectrum, .sonogram-plot { height: calc(100% - 62px); min-height: 122px; }
+}
+#result-mode {
+  margin-inline-start: auto;
+  min-height: 28px;
+  min-width: 92px;
+  padding: 2px 7px;
+  border: 0;
+  border-radius: 2px;
+  color: var(--secondary-ink);
+  background: transparent;
+  font-size: 11px;
+}
+#result-mode:hover, #result-mode[aria-pressed="true"] { color: #acd7fa; background: #30383d; }
+@media (pointer: coarse) { #result-mode { min-height: 44px; } }
